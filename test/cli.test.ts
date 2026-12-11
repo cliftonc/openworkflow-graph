@@ -30,7 +30,7 @@ describe.skipIf(!built)("cli", () => {
       schemaVersion: 1,
       workflows: [{ name: "welcome", file: "sequence.ts" }],
     });
-    expect(stderr).toBe("1 workflow(s), 0 opaque node(s)\n");
+    expect(stderr).toBe("1 workflow(s), 0 opaque node(s), 0 opaque name(s)\n");
   });
 
   it("renders DOT and Mermaid, and writes --out", () => {
@@ -60,9 +60,34 @@ describe.skipIf(!built)("cli", () => {
     const { code, stderr } = run("extract", "opaque.ts", "--max-opaque", "2");
     expect(code).toBe(1);
     expect(stderr).toContain(
-      "error: 1 workflow(s), 3 opaque node(s), more than --max-opaque 2",
+      "error: 1 workflow(s), 3 opaque node(s), 0 opaque name(s), more than --max-opaque 2",
     );
     expect(stderr).toContain("opaque.ts:12:11: step API passed to runPlugin");
+  });
+
+  it("fails when opaque step names exceed --max-opaque-names", () => {
+    // bound-names has no opaque nodes but one step whose name is opaque
+    const ok = run("extract", "bound-names.ts", "--max-opaque", "0");
+    expect(ok.code).toBe(0);
+    expect(ok.stderr).toBe(
+      "1 workflow(s), 0 opaque node(s), 1 opaque name(s)\n",
+    );
+    expect(
+      run("extract", "bound-names.ts", "--max-opaque-names", "1").code,
+    ).toBe(0);
+    const { code, stderr } = run(
+      "extract",
+      "bound-names.ts",
+      "--max-opaque-names",
+      "0",
+    );
+    expect(code).toBe(1);
+    expect(stderr).toContain(
+      "error: 1 workflow(s), 0 opaque node(s), 1 opaque name(s), more than --max-opaque-names 0",
+    );
+    expect(stderr).toMatch(
+      /lib\/review\.ts:\d+:\d+: agent step named `\$\{opts\.name\}`/,
+    );
   });
 
   it("filters with --workflow", () => {
@@ -82,6 +107,9 @@ describe.skipIf(!built)("cli", () => {
     expect(run("extract").code).toBe(2);
     expect(run("extract", "sequence.ts", "--format", "png").code).toBe(2);
     expect(run("extract", "sequence.ts", "--max-opaque", "x").code).toBe(2);
+    expect(run("extract", "sequence.ts", "--max-opaque-names", "-1").code).toBe(
+      2,
+    );
     expect(run("--bogus").code).toBe(2);
   });
 });

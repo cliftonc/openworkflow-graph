@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { extract, opaqueCount } from "./extract.js";
+import { extract, opaqueCount, opaqueNameCount } from "./extract.js";
 import { toDot } from "./render/dot.js";
 import { toMermaid } from "./render/mermaid.js";
-import type { Diagnostic, GraphDocument } from "./schema.js";
+import type { Diagnostic, GraphDocument, GraphNode } from "./schema.js";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -18,9 +18,11 @@ Options:
   --workflow <name>            Only include this workflow (repeatable)
   --collapse                   Render helper subgraphs as single nodes
   --max-opaque <n>             Fail if more than n opaque nodes are found
+  --max-opaque-names <n>       Fail if more than n steps have an opaque name
   -h, --help                   Show this help
 
-Exit codes: 0 success, 1 extraction errors or --max-opaque exceeded, 2 usage error.
+Exit codes: 0 success, 1 extraction errors or a --max-opaque* limit exceeded,
+2 usage error.
 `;
 
 const FORMATS = ["json", "dot", "mermaid"] as const;
@@ -58,6 +60,7 @@ export function main(argv: string[]): number {
         workflow: { type: "string", multiple: true },
         collapse: { type: "boolean", default: false },
         "max-opaque": { type: "string" },
+        "max-opaque-names": { type: "string" },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -80,12 +83,16 @@ export function main(argv: string[]): number {
     console.error(`unknown format: ${values.format}\n\n${USAGE}`);
     return 2;
   }
-  let maxOpaque: number | undefined;
-  if (values["max-opaque"] !== undefined) {
-    maxOpaque = Number(values["max-opaque"]);
-    if (!Number.isInteger(maxOpaque) || maxOpaque < 0) {
-      console.error(`--max-opaque must be a non-negative integer\n\n${USAGE}`);
-      return 2;
+  const limits: Partial<Record<"max-opaque" | "max-opaque-names", number>> = {};
+  for (const option of ["max-opaque", "max-opaque-names"] as const) {
+    const value = values[option];
+    if (value !== undefined) {
+      const limit = Number(value);
+      if (!Number.isInteger(limit) || limit < 0 || value.trim() === "") {
+        console.error(`--${option} must be a non-negative integer\n\n${USAGE}`);
+        return 2;
+      }
+      limits[option] = limit;
     }
   }
 
@@ -119,20 +126,39 @@ export function main(argv: string[]): number {
   }
 
   const opaque = opaqueCount(document);
-  const summary = `${String(document.workflows.length)} workflow(s), ${String(opaque)} opaque node(s)`;
+  const opaqueNames = opaqueNameCount(document);
+  const summary = `${String(document.workflows.length)} workflow(s), ${String(opaque)} opaque node(s), ${String(opaqueNames)} opaque name(s)`;
+  const where = (node: GraphNode, what: string) =>
+    `  ${node.span.file}:${String(node.span.line)}:${String(node.span.column)}: ${what}`;
+  const nodes = document.workflows.flatMap((w) => w.graph.nodes);
+  let exceeded = false;
+  const maxOpaque = limits["max-opaque"];
   if (maxOpaque !== undefined && opaque > maxOpaque) {
+    exceeded = true;
     console.error(
       `error: ${summary}, more than --max-opaque ${String(maxOpaque)}`,
     );
-    for (const workflow of document.workflows) {
-      for (const node of workflow.graph.nodes) {
-        if (node.type === "opaque") {
-          console.error(
-            `  ${node.span.file}:${String(node.span.line)}:${String(node.span.column)}: ${node.reason ?? "opaque"}`,
-          );
-        }
+    for (const node of nodes) {
+      if (node.type === "opaque") {
+        console.error(where(node, node.reason ?? "opaque"));
       }
     }
+  }
+  const maxNames = limits["max-opaque-names"];
+  if (maxNames !== undefined && opaqueNames > maxNames) {
+    exceeded = true;
+    console.error(
+      `error: ${summary}, more than --max-opaque-names ${String(maxNames)}`,
+    );
+    for (const node of nodes) {
+      if (node.type === "step" && node.name?.type === "opaque") {
+        console.error(
+          where(node, `${node.kind ?? "step"} step named ${node.name.text}`),
+        );
+      }
+    }
+  }
+  if (exceeded) {
     return 1;
   }
   console.error(summary);

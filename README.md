@@ -39,10 +39,13 @@ openworkflow-graph extract <files...> [options]
   --workflow <name>            Only include this workflow (repeatable)
   --collapse                   Render helper subgraphs as single nodes
   --max-opaque <n>             Fail if more than n opaque nodes are found
+  --max-opaque-names <n>       Fail if more than n steps have an opaque name
 ```
 
 It exits with 1 on extraction errors (a missing file, a syntax error, no
-workflows found) or when `--max-opaque` is exceeded, and 2 on bad arguments.
+workflows found) or when `--max-opaque` or `--max-opaque-names` is exceeded,
+and 2 on bad arguments. It always ends by printing both counts to stderr, e.g.
+`3 workflow(s), 0 opaque node(s), 2 opaque name(s)`.
 Pass `--tsconfig` when your workflows import through path aliases or a
 non-default module setup; without it the extractor uses `NodeNext` resolution
 from each file's location.
@@ -212,6 +215,17 @@ opaque nodes from creeping in:
 npx openworkflow-graph extract src/workflows/*.ts --max-opaque 0 > /dev/null
 ```
 
+An opaque node is a gap in the flow. A step whose name is opaque is a gap in
+matching: the step is drawn, but a run's recorded names can't be mapped onto
+it. Each workflow reports those as `stats.opaqueNames`, and
+`--max-opaque-names` gates them the same way. When a limit is exceeded, the CLI
+lists each offending node with its location:
+
+```bash
+npx openworkflow-graph extract src/workflows/*.ts \
+  --max-opaque 0 --max-opaque-names 0 > /dev/null
+```
+
 ## Host Steps: `@openworkflow-step`
 
 Hosts often wrap the step API, and the extractor can't always see through the
@@ -301,7 +315,8 @@ const dot = toDot(document); // every workflow, with child workflow links
   `direction` (`"TD"` or `"LR"`).
 - `collapseSubgraphs(graph, ids?)` replaces helper subgraphs with single `call`
   nodes and reroutes their edges.
-- `opaqueCount(document)` totals the opaque nodes.
+- `opaqueCount(document)` totals the opaque nodes, and
+  `opaqueNameCount(document)` the steps with an opaque name.
 
 The renderers only read the JSON, so a host can store the document and render
 it later without the source.

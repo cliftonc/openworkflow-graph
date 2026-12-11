@@ -1,4 +1,9 @@
-export { extract, opaqueCount, type ExtractOptions } from "./extract.js";
+export {
+  extract,
+  opaqueCount,
+  opaqueNameCount,
+  type ExtractOptions,
+} from "./extract.js";
 export {
   matchSteps,
   overlayFromSteps,

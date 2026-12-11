@@ -223,6 +223,11 @@ export function opaqueCount(document: GraphDocument): number {
   return document.workflows.reduce((sum, w) => sum + w.stats.opaque, 0);
 }
 
+/** Total step nodes with an opaque name across a document. */
+export function opaqueNameCount(document: GraphDocument): number {
+  return document.workflows.reduce((sum, w) => sum + w.stats.opaqueNames, 0);
+}
+
 /**
  * Follow a tag path (`["0", "run"]`) into a call's arguments: an argument
  * index, then properties of object literals.
