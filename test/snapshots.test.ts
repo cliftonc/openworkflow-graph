@@ -1,3 +1,4 @@
+import { overlayFromSteps } from "../src/match.js";
 import { toDot } from "../src/render/dot.js";
 import { toMermaid } from "../src/render/mermaid.js";
 import {
@@ -55,5 +56,40 @@ describe.each(FIXTURES)("%s", (name) => {
     await expect(parseMermaid(mermaid)).resolves.toMatchObject({
       diagramType: "flowchart-v2",
     });
+  });
+});
+
+// a recorded run drawn on the host-pattern graph: the path through the fork,
+// join and loop head is lit, and kinds pick the agent steps
+describe("host-pattern overlay", () => {
+  const document = fixture("host-pattern");
+  const [graph] = document.workflows;
+  const overlay = graph
+    ? overlayFromSteps(graph, [
+        "survey",
+        "scan:src/a.ts",
+        "scan:src/b.ts",
+        { name: "reviewer", kind: "agent" },
+        { name: "reviewer:fix:1", kind: "agent" },
+        { name: "reviewer:recheck", kind: "agent" },
+      ])
+    : undefined;
+
+  it("mermaid", async () => {
+    const mermaid = toMermaid(document, overlay ? { overlay } : {});
+    await expect(mermaid).toMatchFileSnapshot(
+      "./__snapshots__/host-pattern.overlay.mmd",
+    );
+    await expect(parseMermaid(mermaid)).resolves.toMatchObject({
+      diagramType: "flowchart-v2",
+    });
+  });
+
+  it("dot", async () => {
+    const dot = toDot(document, overlay ? { overlay } : {});
+    await expect(dot).toMatchFileSnapshot(
+      "./__snapshots__/host-pattern.overlay.dot",
+    );
+    await layoutDot(dot);
   });
 });

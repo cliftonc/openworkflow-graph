@@ -1,0 +1,43 @@
+digraph "pr-review" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="pr-review", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="survey\n«agent»", shape=box, style="rounded,bold"];
+  "n3" [label="ctx.parallel", shape=parallelogram];
+  "n5" [label="join", shape=parallelogram];
+  "n10" [label="if", shape=diamond];
+  "n11" [label="notify:maintainers\n«notify»", shape=box, style="rounded,bold"];
+  "n12" [label="return", shape=doublecircle];
+  "n13" [label="merge\n«bash»", shape=box, style="rounded,bold"];
+  "n14" [label="end", shape=doublecircle];
+  subgraph "cluster_s1" {
+    label="each file";
+    style="rounded,dashed";
+    color="#888888";
+    "n4" [label="scan:*\n«agent»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s2" {
+    label="reviewLoop()";
+    style="rounded,dashed";
+    color="#888888";
+    "n6" [label="reviewer\n«agent»", shape=box, style="rounded,bold"];
+    "n7" [label="for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdi…", shape=hexagon];
+    "n8" [label="reviewer:fix:*\n«agent»", shape=box, style="rounded,bold"];
+    "n9" [label="reviewer:recheck\n«agent»", shape=box, style="rounded,bold"];
+  }
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4" [label="each file of files.split(\"\\n\")"];
+  "n4" -> "n5";
+  "n5" -> "n6";
+  "n6" -> "n7";
+  "n7" -> "n8";
+  "n8" -> "n9";
+  "n9" -> "n7" [label="cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"", style=bold];
+  "n7" -> "n10" [label="!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"];
+  "n10" -> "n11" [label="!(await reviewLoop(ctx, { name: \"reviewer\", prompt: \"review…"];
+  "n11" -> "n12";
+  "n10" -> "n13" [label="(await reviewLoop(ctx, { name: \"reviewer\", prompt: \"review\"…"];
+  "n13" -> "n14";
+}

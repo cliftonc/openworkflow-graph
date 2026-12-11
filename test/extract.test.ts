@@ -39,6 +39,7 @@ describe("extract", () => {
       "declared-helpers",
       "bound-names",
       "host-tags",
+      "pr-review",
       "charge-card",
       "fulfil-order",
     ]);
@@ -296,6 +297,25 @@ describe("extract", () => {
     expect(w.graph.nodes.find((n) => n.type === "opaque")?.reason).toBe(
       "callback with steps passed to ctx.retry; add fn=<argIndex> to its @openworkflow-step tag to follow it",
     );
+  });
+
+  it("extracts the host pattern: tagged ctx, bound helper, host fan-out", () => {
+    const w = workflow("host-pattern");
+    expect(w.version).toBe("3");
+    expect(steps(w)).toEqual([
+      "agent:survey",
+      "agent:scan:*",
+      "agent:reviewer",
+      "agent:reviewer:fix:*",
+      "agent:reviewer:recheck",
+      "notify:notify:maintainers",
+      "bash:merge",
+    ]);
+    expect(w.stats).toMatchObject({ opaque: 0, opaqueNames: 0 });
+    expect(w.graph.subgraphs.map((s) => s.label)).toEqual([
+      "each file",
+      "reviewLoop()",
+    ]);
   });
 
   it("keeps a host context passed to a body-less helper as opaque", () => {

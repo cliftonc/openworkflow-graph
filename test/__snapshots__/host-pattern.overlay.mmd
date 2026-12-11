@@ -1,0 +1,40 @@
+flowchart TD
+  n1(["pr-review"])
+  n2["survey<br/>«agent»"]
+  n3[/"ctx.parallel"/]
+  n5[/"join"/]
+  n10{"if"}
+  n11["notify:maintainers<br/>«notify»"]
+  n12((("return")))
+  n13["merge<br/>«bash»"]
+  n14((("end")))
+  subgraph s1 ["each file"]
+    n4["scan:*<br/>«agent»"]
+  end
+  subgraph s2 ["reviewLoop()"]
+    n6["reviewer<br/>«agent»"]
+    n7{{"for (let cycle = 1; cycle #lt;= (opts.maxCycles ?? 2) && verdi…"}}
+    n8["reviewer:fix:*<br/>«agent»"]
+    n9["reviewer:recheck<br/>«agent»"]
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"each file of files.split(#quot;\n#quot;)"| n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|"cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;"| n7
+  n7 -->|"!(cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;)"| n10
+  n10 -->|"!(await reviewLoop(ctx, { name: #quot;reviewer#quot;, prompt: #quot;review…"| n11
+  n11 --> n12
+  n10 -->|"(await reviewLoop(ctx, { name: #quot;reviewer#quot;, prompt: #quot;review#quot;…"| n13
+  n13 --> n14
+  classDef visited fill:#d1f2d9,stroke:#2e7d32
+  class n1,n2,n3,n4,n5,n6,n7,n8 visited
+  classDef current fill:#fff3b0,stroke:#f57f17,stroke-width:3px
+  class n9 current
+  classDef host stroke-width:2px
+  class n11,n13 host
+  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#2e7d32,stroke-width:2px

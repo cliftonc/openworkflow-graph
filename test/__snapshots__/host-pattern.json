@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "pr-review",
+      "version": "3",
+      "file": "host-pattern.ts",
+      "span": {
+        "file": "host-pattern.ts",
+        "line": 12,
+        "column": 25,
+        "endLine": 26,
+        "endColumn": 3
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "pr-review",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "agent",
+            "label": "survey",
+            "name": {
+              "type": "literal",
+              "text": "survey",
+              "patterns": [
+                "survey"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 16,
+              "column": 25,
+              "endLine": 16,
+              "endColumn": 70
+            }
+          },
+          {
+            "id": "n3",
+            "type": "fork",
+            "label": "ctx.parallel",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 17,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "agent",
+            "label": "scan:*",
+            "name": {
+              "type": "pattern",
+              "text": "scan:*",
+              "patterns": [
+                "scan:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 18,
+              "column": 13,
+              "endLine": 18,
+              "endColumn": 59
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n5",
+            "type": "join",
+            "label": "join",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 19,
+              "column": 6,
+              "endLine": 19,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer",
+            "name": {
+              "type": "literal",
+              "text": "reviewer",
+              "patterns": [
+                "reviewer"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 14,
+              "column": 23,
+              "endLine": 14,
+              "endColumn": 61
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n7",
+            "type": "loop",
+            "label": "for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"; cycle++)",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 22,
+              "endColumn": 4
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer:fix:*",
+            "name": {
+              "type": "pattern",
+              "text": "reviewer:fix:*",
+              "patterns": [
+                "reviewer:fix:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 20,
+              "endColumn": 66
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n9",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer:recheck",
+            "name": {
+              "type": "literal",
+              "text": "reviewer:recheck",
+              "patterns": [
+                "reviewer:recheck"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 21,
+              "column": 21,
+              "endLine": 21,
+              "endColumn": 67
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n10",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 20,
+              "column": 9,
+              "endLine": 20,
+              "endColumn": 73
+            }
+          },
+          {
+            "id": "n11",
+            "type": "step",
+            "kind": "notify",
+            "label": "notify:maintainers",
+            "name": {
+              "type": "literal",
+              "text": "notify:maintainers",
+              "patterns": [
+                "notify:maintainers"
+              ]
+            },
+            "callee": "ctx.notify",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 21,
+              "column": 13,
+              "endLine": 21,
+              "endColumn": 55
+            }
+          },
+          {
+            "id": "n12",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 22,
+              "column": 7,
+              "endLine": 22,
+              "endColumn": 14
+            }
+          },
+          {
+            "id": "n13",
+            "type": "step",
+            "kind": "bash",
+            "label": "merge",
+            "name": {
+              "type": "literal",
+              "text": "merge",
+              "patterns": [
+                "merge"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 24,
+              "column": 11,
+              "endLine": 24,
+              "endColumn": 43
+            }
+          },
+          {
+            "id": "n14",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 25,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "fork",
+            "label": "each file of files.split(\"\\n\")"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "join"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "loop"
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n7",
+            "kind": "back",
+            "label": "cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\""
+          },
+          {
+            "from": "n7",
+            "to": "n10",
+            "kind": "exit",
+            "label": "!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "branch",
+            "label": "!(await reviewLoop(ctx, { name: \"reviewer\", prompt: \"review\" }))"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "next"
+          },
+          {
+            "from": "n10",
+            "to": "n13",
+            "kind": "branch",
+            "label": "(await reviewLoop(ctx, { name: \"reviewer\", prompt: \"review\" }))"
+          },
+          {
+            "from": "n13",
+            "to": "n14",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "s1",
+            "kind": "call",
+            "label": "each file",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 17,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 7
+            },
+            "definition": {
+              "file": "host-pattern.ts",
+              "line": 17,
+              "column": 55,
+              "endLine": 19,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "s2",
+            "kind": "call",
+            "label": "reviewLoop()",
+            "span": {
+              "file": "host-pattern.ts",
+              "line": 20,
+              "column": 17,
+              "endLine": 20,
+              "endColumn": 72
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 10,
+              "column": 1,
+              "endLine": 24,
+              "endColumn": 2
+            }
+          }
+        ]
+      },
+      "stats": {
+        "nodes": 14,
+        "edges": 14,
+        "steps": 7,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

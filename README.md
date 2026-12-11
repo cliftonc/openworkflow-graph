@@ -133,6 +133,7 @@ flowchart TD
 | calls to your own functions, methods and constructors, in any file      | the callee's steps, inlined in a `call` subgraph you can collapse         |
 | callbacks passed to those functions                                     | inlined where the function calls them                                     |
 | `step.runWorkflow(x.spec)`, `defineWorkflowSpec`, `{ name }`            | the child workflow's name, linked to its graph when it is in the same run |
+| host methods tagged `@openworkflow-step` / `@openworkflow-parallel`     | host steps, nested callback steps, and host fan-out as `fork` and `join`  |
 
 A `try … finally` with no `catch` is drawn as cleanup: the `finally` node
 follows the `try` body on the normal path, with no error edges and no
@@ -472,8 +473,11 @@ interface GraphDocument {
   `{ id, kind: "call", label, parent?, span, definition }`, where `span` is the
   call site and `definition` is the function.
 
-The TypeScript types are exported from the package. The JSON Schema is at
-`openworkflow-graph/schema.json`.
+The TypeScript types are exported from the package (and from
+`openworkflow-graph/schema`). The JSON Schema is at
+`openworkflow-graph/schema.json`. `schemaVersion` changes only when the shape
+changes incompatibly; new opaque reasons, step kinds and subgraph labels don't
+change it.
 
 ## Limitations
 
