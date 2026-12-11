@@ -384,10 +384,21 @@ When several nodes still tie, the first is chosen, `ambiguous` is `true`, and
 uncertain. A helper inlined at two call sites with the same names is the
 usual cause.
 
-`overlayFromSteps(workflow, stepNames, { parked? })` builds the overlay the
-renderers take. It marks the start node and every matched node as visited, and
-the last match as `current`, or as `parked` when the run is sleeping or
-waiting for a signal:
+`overlayFromSteps(workflow, recorded, { parked? })` builds the overlay the
+renderers take, from the same entries as `matchSteps`. It marks the start node
+and every matched node as visited, and the last match as `current`, or as
+`parked` when the run is sleeping or waiting for a signal.
+
+It also marks the structural nodes between them, so the highlighted path has
+no gaps. For each matched step it takes the shortest path along the graph's
+edges from the step matched before it, passing only through `branch`, `loop`,
+`fork`, `join`, `call`, `catch` and `finally` nodes, and marks the nodes on
+it. Back edges count, so a loop's next iteration goes through the loop head,
+and error edges count, so a `catch` is lit when its handler ran. If there is
+no such path, as for a step in a sibling `fork` branch, it tries the steps
+before that, most recent first, back to the start node. This is a heuristic:
+the recorded names say which steps ran, not which arm of a branch without
+steps was taken, so a branch that ran no steps isn't marked.
 
 ```ts
 const overlay = overlayFromSteps(workflow, ["charge-card", "reserve:a"], {

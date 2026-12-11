@@ -142,7 +142,8 @@ describe("collapseSubgraphs", () => {
       "review:1",
     ]);
     const mermaid = toMermaid(helpers, { collapse: true, overlay });
-    expect(mermaid).toContain("class n1,s1 visited");
+    // the loop between the start and the helper is on the path too
+    expect(mermaid).toContain("class n1,n2,s1 visited");
     expect(mermaid).toContain("class s2 current");
     await parseMermaid(mermaid);
     await layoutDot(toDot(helpers, { collapse: true, overlay }));

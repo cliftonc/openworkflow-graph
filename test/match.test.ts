@@ -146,4 +146,65 @@ describe("overlayFromSteps", () => {
       current: "n2",
     });
   });
+
+  it("marks the structural nodes between visited steps", () => {
+    const w = workflow("host-tags");
+    const label = (id: string) => {
+      const node = w.graph.nodes.find((n) => n.id === id);
+      return node?.name?.text ?? node?.label ?? id;
+    };
+    const overlay = overlayFromSteps(w, [
+      { name: "setup", kind: "phase" },
+      "install",
+      "build",
+      "scan:a.ts",
+      "scan:b.ts",
+      "notify:security",
+      "notify:done",
+    ]);
+    expect(overlay.visited?.map((id) => label(id))).toEqual([
+      "host-tags",
+      "setup",
+      "install",
+      "build",
+      "ctx.parallel",
+      "scan:*",
+      "if",
+      "notify:security",
+      "join",
+      "notify:done",
+    ]);
+    expect(label(overlay.current ?? "")).toBe("notify:done");
+  });
+
+  it("follows back edges and sibling branches", () => {
+    const loops = workflow("loops");
+    const labels = (names: string[]) => {
+      const visited = overlayFromSteps(loops, names).visited ?? [];
+      return loops.graph.nodes
+        .filter((n) => visited.includes(n.id) && n.type !== "step")
+        .map((n) => n.label);
+    };
+    // the second poll comes back round the loop through its head
+    expect(labels(["lint:a.ts", "test", "poll", "backoff", "poll:1"])).toEqual([
+      "loops",
+      "for (const file of input.files)",
+      "if",
+      "while (!green && attempt < input.max)",
+      "for (let i = 0; i < 3; i++)",
+      "if",
+    ]);
+    // fork siblings: the second is reached from the fork, not the first
+    const parallel = workflow("parallel");
+    const names = parallel.graph.nodes
+      .filter((n) => n.type === "step")
+      .slice(0, 2)
+      .map((n) => n.name?.patterns[0] ?? "");
+    const visited = overlayFromSteps(parallel, names).visited ?? [];
+    expect(
+      parallel.graph.nodes
+        .filter((n) => visited.includes(n.id))
+        .map((n) => n.type),
+    ).toEqual(["start", "fork", "step", "step"]);
+  });
 });
