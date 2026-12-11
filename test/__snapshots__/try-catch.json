@@ -6,10 +6,10 @@
       "file": "try-catch.ts",
       "span": {
         "file": "try-catch.ts",
-        "line": 3,
+        "line": 14,
         "column": 25,
-        "endLine": 26,
-        "endColumn": 2
+        "endLine": 51,
+        "endColumn": 3
       },
       "graph": {
         "nodes": [
@@ -19,10 +19,10 @@
             "label": "try-catch",
             "span": {
               "file": "try-catch.ts",
-              "line": 5,
-              "column": 3,
-              "endLine": 25,
-              "endColumn": 4
+              "line": 17,
+              "column": 26,
+              "endLine": 51,
+              "endColumn": 2
             }
           },
           {
@@ -39,10 +39,10 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 7,
-              "column": 13,
-              "endLine": 7,
-              "endColumn": 62
+              "line": 19,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 60
             }
           },
           {
@@ -59,10 +59,10 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 8,
-              "column": 27,
-              "endLine": 8,
-              "endColumn": 65
+              "line": 20,
+              "column": 25,
+              "endLine": 20,
+              "endColumn": 63
             }
           },
           {
@@ -71,10 +71,10 @@
             "label": "if",
             "span": {
               "file": "try-catch.ts",
-              "line": 9,
-              "column": 11,
-              "endLine": 9,
-              "endColumn": 22
+              "line": 21,
+              "column": 9,
+              "endLine": 21,
+              "endColumn": 20
             }
           },
           {
@@ -83,10 +83,10 @@
             "label": "catch (error)",
             "span": {
               "file": "try-catch.ts",
-              "line": 12,
-              "column": 7,
-              "endLine": 15,
-              "endColumn": 6
+              "line": 24,
+              "column": 5,
+              "endLine": 27,
+              "endColumn": 4
             }
           },
           {
@@ -103,10 +103,10 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 13,
-              "column": 13,
-              "endLine": 13,
-              "endColumn": 62
+              "line": 25,
+              "column": 11,
+              "endLine": 25,
+              "endColumn": 60
             }
           },
           {
@@ -115,10 +115,10 @@
             "label": "return",
             "span": {
               "file": "try-catch.ts",
-              "line": 14,
-              "column": 7,
-              "endLine": 14,
-              "endColumn": 25
+              "line": 26,
+              "column": 5,
+              "endLine": 26,
+              "endColumn": 23
             }
           },
           {
@@ -135,10 +135,10 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 16,
-              "column": 13,
-              "endLine": 16,
-              "endColumn": 64
+              "line": 28,
+              "column": 11,
+              "endLine": 28,
+              "endColumn": 62
             }
           },
           {
@@ -155,10 +155,10 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 20,
-              "column": 13,
-              "endLine": 20,
-              "endColumn": 56
+              "line": 32,
+              "column": 11,
+              "endLine": 32,
+              "endColumn": 54
             }
           },
           {
@@ -167,10 +167,10 @@
             "label": "finally",
             "span": {
               "file": "try-catch.ts",
-              "line": 21,
-              "column": 15,
-              "endLine": 23,
-              "endColumn": 6
+              "line": 33,
+              "column": 13,
+              "endLine": 35,
+              "endColumn": 4
             }
           },
           {
@@ -187,34 +187,186 @@
             },
             "span": {
               "file": "try-catch.ts",
-              "line": 22,
-              "column": 13,
-              "endLine": 22,
-              "endColumn": 57
+              "line": 34,
+              "column": 11,
+              "endLine": 34,
+              "endColumn": 55
             }
           },
           {
             "id": "n12",
+            "type": "step",
+            "kind": "run",
+            "label": "lock:*",
+            "name": {
+              "type": "pattern",
+              "text": "lock:*",
+              "patterns": [
+                "lock:*"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 6,
+              "column": 9,
+              "endLine": 6,
+              "endColumn": 59
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n13",
+            "type": "step",
+            "kind": "run",
+            "label": "work:*",
+            "name": {
+              "type": "pattern",
+              "text": "work:*",
+              "patterns": [
+                "work:*"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 8,
+              "column": 11,
+              "endLine": 8,
+              "endColumn": 61
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n14",
+            "type": "finally",
+            "label": "finally",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 9,
+              "column": 13,
+              "endLine": 11,
+              "endColumn": 4
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n15",
+            "type": "step",
+            "kind": "run",
+            "label": "unlock:*",
+            "name": {
+              "type": "pattern",
+              "text": "unlock:*",
+              "patterns": [
+                "unlock:*"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 10,
+              "column": 11,
+              "endLine": 10,
+              "endColumn": 63
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n16",
+            "type": "catch",
+            "label": "catch",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 39,
+              "column": 5,
+              "endLine": 41,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n17",
+            "type": "step",
+            "kind": "run",
+            "label": "alert",
+            "name": {
+              "type": "literal",
+              "text": "alert",
+              "patterns": [
+                "alert"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 40,
+              "column": 11,
+              "endLine": 40,
+              "endColumn": 55
+            }
+          },
+          {
+            "id": "n18",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 44,
+              "column": 9,
+              "endLine": 44,
+              "endColumn": 21
+            }
+          },
+          {
+            "id": "n19",
+            "type": "finally",
+            "label": "finally",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 47,
+              "column": 13,
+              "endLine": 49,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n20",
+            "type": "step",
+            "kind": "run",
+            "label": "flush",
+            "name": {
+              "type": "literal",
+              "text": "flush",
+              "patterns": [
+                "flush"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 48,
+              "column": 11,
+              "endLine": 48,
+              "endColumn": 55
+            }
+          },
+          {
+            "id": "n21",
             "type": "throw",
             "label": "rethrow",
             "span": {
               "file": "try-catch.ts",
-              "line": 21,
-              "column": 15,
-              "endLine": 23,
-              "endColumn": 6
+              "line": 47,
+              "column": 13,
+              "endLine": 49,
+              "endColumn": 4
             }
           },
           {
-            "id": "n13",
+            "id": "n22",
             "type": "return",
             "label": "return",
             "span": {
               "file": "try-catch.ts",
-              "line": 24,
-              "column": 5,
-              "endLine": 24,
-              "endColumn": 22
+              "line": 50,
+              "column": 3,
+              "endLine": 50,
+              "endColumn": 20
             }
           }
         ],
@@ -277,11 +429,6 @@
             "kind": "next"
           },
           {
-            "from": "n9",
-            "to": "n10",
-            "kind": "error"
-          },
-          {
             "from": "n10",
             "to": "n11",
             "kind": "next"
@@ -289,21 +436,108 @@
           {
             "from": "n11",
             "to": "n12",
+            "kind": "next"
+          },
+          {
+            "from": "n12",
+            "to": "n13",
+            "kind": "next"
+          },
+          {
+            "from": "n13",
+            "to": "n14",
+            "kind": "next"
+          },
+          {
+            "from": "n14",
+            "to": "n15",
+            "kind": "next"
+          },
+          {
+            "from": "n12",
+            "to": "n16",
+            "kind": "error"
+          },
+          {
+            "from": "n13",
+            "to": "n16",
+            "kind": "error"
+          },
+          {
+            "from": "n15",
+            "to": "n16",
+            "kind": "error"
+          },
+          {
+            "from": "n16",
+            "to": "n17",
+            "kind": "next"
+          },
+          {
+            "from": "n15",
+            "to": "n18",
+            "kind": "next"
+          },
+          {
+            "from": "n17",
+            "to": "n18",
+            "kind": "next"
+          },
+          {
+            "from": "n18",
+            "to": "n19",
+            "kind": "branch",
+            "label": "!input.strict"
+          },
+          {
+            "from": "n18",
+            "to": "n19",
+            "kind": "error",
+            "label": "input.strict (throw)"
+          },
+          {
+            "from": "n19",
+            "to": "n20",
+            "kind": "next"
+          },
+          {
+            "from": "n20",
+            "to": "n21",
             "kind": "error",
             "label": "rethrow"
           },
           {
-            "from": "n11",
-            "to": "n13",
+            "from": "n20",
+            "to": "n22",
             "kind": "next"
           }
         ],
-        "subgraphs": []
+        "subgraphs": [
+          {
+            "id": "s1",
+            "kind": "call",
+            "label": "withLock()",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 38,
+              "column": 11,
+              "endLine": 38,
+              "endColumn": 38
+            },
+            "definition": {
+              "file": "try-catch.ts",
+              "line": 5,
+              "column": 1,
+              "endLine": 12,
+              "endColumn": 2
+            }
+          }
+        ]
       },
       "stats": {
-        "nodes": 13,
-        "edges": 15,
-        "steps": 6,
+        "nodes": 22,
+        "edges": 27,
+        "steps": 11,
         "opaque": 0,
         "opaqueNames": 0
       }

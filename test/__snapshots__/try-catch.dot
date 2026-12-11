@@ -13,8 +13,22 @@ digraph "try-catch" {
   "n9" [label="ship\n«run»", shape=box, style="rounded"];
   "n10" [label="finally", shape=trapezium];
   "n11" [label="audit\n«run»", shape=box, style="rounded"];
-  "n12" [label="rethrow", shape=octagon, color="#c0392b"];
-  "n13" [label="return", shape=doublecircle];
+  "n16" [label="catch", shape=trapezium];
+  "n17" [label="alert\n«run»", shape=box, style="rounded"];
+  "n18" [label="if", shape=diamond];
+  "n19" [label="finally", shape=trapezium];
+  "n20" [label="flush\n«run»", shape=box, style="rounded"];
+  "n21" [label="rethrow", shape=octagon, color="#c0392b"];
+  "n22" [label="return", shape=doublecircle];
+  subgraph "cluster_s1" {
+    label="withLock()";
+    style="rounded,dashed";
+    color="#888888";
+    "n12" [label="lock:*\n«run»", shape=box, style="rounded"];
+    "n13" [label="work:*\n«run»", shape=box, style="rounded"];
+    "n14" [label="finally", shape=trapezium];
+    "n15" [label="unlock:*\n«run»", shape=box, style="rounded"];
+  }
   "n1" -> "n2";
   "n2" -> "n3";
   "n3" -> "n4";
@@ -26,8 +40,20 @@ digraph "try-catch" {
   "n4" -> "n8" [label="!(stock === 0)"];
   "n8" -> "n9";
   "n9" -> "n10";
-  "n9" -> "n10" [style=dashed, color="#c0392b"];
   "n10" -> "n11";
-  "n11" -> "n12" [label="rethrow", style=dashed, color="#c0392b"];
-  "n11" -> "n13";
+  "n11" -> "n12";
+  "n12" -> "n13";
+  "n13" -> "n14";
+  "n14" -> "n15";
+  "n12" -> "n16" [style=dashed, color="#c0392b"];
+  "n13" -> "n16" [style=dashed, color="#c0392b"];
+  "n15" -> "n16" [style=dashed, color="#c0392b"];
+  "n16" -> "n17";
+  "n15" -> "n18";
+  "n17" -> "n18";
+  "n18" -> "n19" [label="!input.strict"];
+  "n18" -> "n19" [label="input.strict (throw)", style=dashed, color="#c0392b"];
+  "n19" -> "n20";
+  "n20" -> "n21" [label="rethrow", style=dashed, color="#c0392b"];
+  "n20" -> "n22";
 }

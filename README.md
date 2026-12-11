@@ -125,11 +125,18 @@ flowchart TD
 | `if`/`else`, `switch`, `?:`, `&&`, `\|\|`, `??`                         | a `branch` node; each arm's edge is labelled with the condition's source  |
 | `for`, `for…of`, `for…in`, `while`, `do…while`, `break`, `continue`     | a `loop` node with a back-edge labelled with the loop condition           |
 | `Promise.all` / `allSettled` / `race` / `any` over an array or a `.map` | `fork` and `join` nodes; a `.map` callback is drawn once, per item        |
-| `try` / `catch` / `finally`, `throw` inside `try`                       | `error` edges from every step in the `try` to the `catch` or `finally`    |
+| `try` / `catch` / `finally`, `throw` inside `try`                       | `error` edges from every step in the `try` to the `catch`                 |
 | `return`, `throw`                                                       | terminal `return` and `throw` nodes                                       |
 | calls to your own functions, methods and constructors, in any file      | the callee's steps, inlined in a `call` subgraph you can collapse         |
 | callbacks passed to those functions                                     | inlined where the function calls them                                     |
 | `step.runWorkflow(x.spec)`, `defineWorkflowSpec`, `{ name }`            | the child workflow's name, linked to its graph when it is in the same run |
+
+A `try … finally` with no `catch` is drawn as cleanup: the `finally` node
+follows the `try` body on the normal path, with no error edges and no
+`rethrow` node, because a failing step only skips to the cleanup and keeps
+propagating. The body's steps still have error edges to an enclosing `catch`,
+even across helpers. An explicit `throw` inside such a `try` is still drawn
+through the `finally` to a `rethrow`.
 
 Code without steps doesn't appear: an `if` whose arms run no steps, or a helper
 that never touches the step API, is left out of the graph.

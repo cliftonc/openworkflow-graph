@@ -106,14 +106,36 @@ describe("extract", () => {
     const w = workflow("try-catch");
     expect(edge(w, "charge", "catch (error)")[0]?.kind).toBe("error");
     expect(edge(w, "reserve", "catch (error)")[0]?.kind).toBe("error");
+    // an explicit throw with no catch still goes through finally and rethrows
+    const flush = w.graph.nodes.find((n) => n.name?.text === "flush");
+    const finallyIn = w.graph.edges.filter(
+      (e) => e.to === w.graph.edges.find((f) => f.to === flush?.id)?.from,
+    );
+    expect(finallyIn.map((e) => e.kind).toSorted()).toEqual([
+      "branch",
+      "error",
+    ]);
     expect(
-      edge(w, "ship", "finally")
-        .map((e) => e.kind)
-        .toSorted(),
-    ).toEqual(["error", "next"]);
-    expect(
-      w.graph.nodes.some((n) => n.type === "throw" && n.label === "rethrow"),
-    ).toBe(true);
+      w.graph.nodes.filter((n) => n.type === "throw").map((n) => n.label),
+    ).toEqual(["rethrow"]);
+  });
+
+  it("draws try/finally without a catch as plain cleanup", () => {
+    const w = workflow("try-catch");
+    // no error edge or rethrow for step failures: cleanup runs once, after
+    const into = (name: string) => {
+      const from = w.graph.nodes.find((n) => n.name?.text === name)?.id;
+      return w.graph.edges
+        .filter((e) => e.from === from)
+        .map((e) => {
+          const to = w.graph.nodes.find((n) => n.id === e.to);
+          return `${e.kind}->${to?.type === "step" ? (to.name?.text ?? "") : (to?.type ?? "")}`;
+        });
+    };
+    expect(into("ship")).toEqual(["next->finally"]);
+    expect(into("work:*")).toEqual(["next->finally", "error->catch"]);
+    // steps in a helper's try/finally still reach the caller's catch
+    expect(into("unlock:*")).toEqual(["error->catch", "next->branch"]);
   });
 
   it("ends early returns and throws in terminal nodes", () => {

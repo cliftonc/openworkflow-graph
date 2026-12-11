@@ -10,8 +10,19 @@ flowchart TD
   n9("ship<br/>«run»")
   n10[\"finally"/]
   n11("audit<br/>«run»")
-  n12["rethrow"]
-  n13((("return")))
+  n16[\"catch"/]
+  n17("alert<br/>«run»")
+  n18{"if"}
+  n19[\"finally"/]
+  n20("flush<br/>«run»")
+  n21["rethrow"]
+  n22((("return")))
+  subgraph s1 ["withLock()"]
+    n12("lock:*<br/>«run»")
+    n13("work:*<br/>«run»")
+    n14[\"finally"/]
+    n15("unlock:*<br/>«run»")
+  end
   n1 --> n2
   n2 --> n3
   n3 --> n4
@@ -23,10 +34,22 @@ flowchart TD
   n4 -->|"!(stock === 0)"| n8
   n8 --> n9
   n9 --> n10
-  n9 -.-> n10
   n10 --> n11
-  n11 -.->|"rethrow"| n12
-  n11 --> n13
+  n11 --> n12
+  n12 --> n13
+  n13 --> n14
+  n14 --> n15
+  n12 -.-> n16
+  n13 -.-> n16
+  n15 -.-> n16
+  n16 --> n17
+  n15 --> n18
+  n17 --> n18
+  n18 -->|"!input.strict"| n19
+  n18 -.->|"input.strict (throw)"| n19
+  n19 --> n20
+  n20 -.->|"rethrow"| n21
+  n20 --> n22
   classDef throw stroke:#c0392b,color:#c0392b
-  class n12 throw
-  linkStyle 3,4,5,11,13 stroke:#c0392b
+  class n21 throw
+  linkStyle 3,4,5,16,17,18,23,25 stroke:#c0392b

@@ -759,7 +759,36 @@ export class GraphBuilder {
       uncaught = [];
     }
     const finallyBlock = node.getFinallyBlock();
-    if (finallyBlock) {
+    if (finallyBlock && !clause && handler.throws.length === 0) {
+      // `try { … } finally { … }`: a failing step skips straight to the
+      // cleanup and keeps propagating, so draw the cleanup once, after the
+      // body, and let an enclosing `try` see the body's steps as its own.
+      this.tries.at(-1)?.sources.push(...handler.sources);
+      if (out.length > 0) {
+        const beforeFinally = this.snapshot();
+        const finallyNode = this.addNode(
+          {
+            type: "finally",
+            label: "finally",
+            span: this.options.span(finallyBlock),
+          },
+          out,
+        );
+        const finallyOut = this.block(finallyBlock.getStatements(), [
+          { from: finallyNode, kind: "next" },
+        ]);
+        if (this.changedSince(beforeFinally, 1)) {
+          out = finallyOut;
+        } else {
+          this.restore(beforeFinally);
+        }
+      }
+    } else if (finallyBlock) {
+      // only explicit `throw`s reach the handler: step failures propagate
+      if (!clause) {
+        this.tries.at(-1)?.sources.push(...handler.sources);
+        uncaught = handler.throws;
+      }
       if (uncaught.length > 0) {
         const finallyNode = this.addNode(
           {
