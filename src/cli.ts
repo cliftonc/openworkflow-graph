@@ -46,6 +46,10 @@ function render(document: GraphDocument, format: Format, collapse: boolean) {
   }
 }
 
+function located(node: GraphNode, what: string): string {
+  return `  ${node.span.file}:${String(node.span.line)}:${String(node.span.column)}: ${what}`;
+}
+
 export function main(argv: string[]): number {
   let parsed;
   try {
@@ -128,8 +132,6 @@ export function main(argv: string[]): number {
   const opaque = opaqueCount(document);
   const opaqueNames = opaqueNameCount(document);
   const summary = `${String(document.workflows.length)} workflow(s), ${String(opaque)} opaque node(s), ${String(opaqueNames)} opaque name(s)`;
-  const where = (node: GraphNode, what: string) =>
-    `  ${node.span.file}:${String(node.span.line)}:${String(node.span.column)}: ${what}`;
   const nodes = document.workflows.flatMap((w) => w.graph.nodes);
   let exceeded = false;
   const maxOpaque = limits["max-opaque"];
@@ -140,7 +142,7 @@ export function main(argv: string[]): number {
     );
     for (const node of nodes) {
       if (node.type === "opaque") {
-        console.error(where(node, node.reason ?? "opaque"));
+        console.error(located(node, node.reason ?? "opaque"));
       }
     }
   }
@@ -153,7 +155,7 @@ export function main(argv: string[]): number {
     for (const node of nodes) {
       if (node.type === "step" && node.name?.type === "opaque") {
         console.error(
-          where(node, `${node.kind ?? "step"} step named ${node.name.text}`),
+          located(node, `${node.kind ?? "step"} step named ${node.name.text}`),
         );
       }
     }
