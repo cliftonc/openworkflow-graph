@@ -8,6 +8,7 @@ export {
   matchSteps,
   overlayFromSteps,
   type MatchResult,
+  type RecordedStep,
   type RunOverlay,
   type StepMatch,
 } from "./match.js";

@@ -1,11 +1,22 @@
 import type { Graph, GraphNode, WorkflowGraph } from "./schema.js";
 
+/**
+ * A step a run recorded: its name, or its name and kind. A kind (e.g. the
+ * `kind` of an `@openworkflow-step` tag, or `run`) makes nodes of that kind
+ * win over equally named nodes of other kinds.
+ */
+export type RecordedStep = string | { name: string; kind?: string };
+
 export interface StepMatch {
   /** The recorded step-attempt name. */
   stepName: string;
+  /** The recorded kind, when one was given. */
+  kind?: string;
   node: GraphNode;
   /** Another node matches the name equally well. */
   ambiguous: boolean;
+  /** Ids of the other nodes that match equally well (empty unless ambiguous). */
+  alternatives: string[];
 }
 
 export interface MatchResult {
@@ -37,57 +48,101 @@ function patternToRegExp(pattern: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-/** How well a step name fits a node: higher is better, 0 is no match. */
-function score(node: GraphNode, name: string): number {
+/**
+ * How well a step name fits a node, compared element by element (higher is
+ * better; `undefined` is no match):
+ *
+ * 1. the kind matches the recorded kind (1) or doesn't (0)
+ * 2. exact name (3), exact after dropping a `:N` repeat suffix (2), pattern
+ *    (1), pattern after dropping the suffix (0)
+ * 3. literal characters in the pattern: the longest literal is most specific
+ * 4. fewer `*` wildcards
+ */
+type Score = [number, number, number, number];
+
+function score(
+  node: GraphNode,
+  name: string,
+  kind: string | undefined,
+): Score | undefined {
   const patterns = node.name?.patterns ?? [];
   // OpenWorkflow suffixes repeated names: fetch, fetch:1, fetch:2, …
   const base = name.replace(/:\d+$/, "");
-  let best = 0;
+  const kindScore = kind !== undefined && node.kind === kind ? 1 : 0;
+  let best: Score | undefined;
   for (const pattern of patterns) {
-    const literal = pattern.replaceAll("*", "").length;
-    if (!pattern.includes("*")) {
-      if (pattern === name) {
-        best = Math.max(best, 3_000_000 + literal);
-      } else if (pattern === base) {
-        best = Math.max(best, 2_000_000 + literal);
-      }
+    const wildcards = pattern.split("*").length - 1;
+    const literal = pattern.length - wildcards;
+    let tier: number | undefined;
+    if (wildcards === 0) {
+      tier = pattern === name ? 3 : pattern === base ? 2 : undefined;
     } else if (patternToRegExp(pattern).test(name)) {
-      best = Math.max(best, 1_000_000 + literal);
+      tier = 1;
     } else if (base !== name && patternToRegExp(pattern).test(base)) {
-      best = Math.max(best, literal);
+      tier = 0;
+    }
+    if (tier !== undefined) {
+      const candidate: Score = [kindScore, tier, literal, -wildcards];
+      if (!best || compare(candidate, best) > 0) {
+        best = candidate;
+      }
     }
   }
   return best;
 }
 
+function compare(a: Score, b: Score): number {
+  for (let i = 0; i < a.length; i++) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+  return 0;
+}
+
 /**
- * Map recorded step-attempt names onto the graph's step nodes. Exact names
- * beat names with OpenWorkflow's `:N` suffix stripped, which beat patterns;
- * among patterns the one with more literal text wins.
+ * Map recorded step attempts onto the graph's step nodes. A node of the
+ * recorded kind beats one of another kind; then exact names beat names with
+ * OpenWorkflow's `:N` suffix stripped, which beat patterns; among patterns
+ * the most specific wins: more literal text, then fewer wildcards. When
+ * several nodes still tie, the first is chosen, `ambiguous` is set and the
+ * others are listed in `alternatives`.
  */
 export function matchSteps(
   input: Graph | WorkflowGraph,
-  stepNames: readonly string[],
+  recorded: readonly RecordedStep[],
 ): MatchResult {
   const steps = graphOf(input).nodes.filter((n) => n.type === "step");
   const matched: StepMatch[] = [];
   const unmatched: string[] = [];
-  for (const stepName of stepNames) {
-    let best: GraphNode | undefined;
-    let bestScore = 0;
-    let ties = 0;
+  for (const entry of recorded) {
+    const { name: stepName, kind } =
+      typeof entry === "string" ? { name: entry, kind: undefined } : entry;
+    let best: Score | undefined;
+    let nodes: GraphNode[] = [];
     for (const node of steps) {
-      const s = score(node, stepName);
-      if (s > bestScore) {
-        best = node;
-        bestScore = s;
-        ties = 0;
-      } else if (s > 0 && s === bestScore) {
-        ties += 1;
+      const s = score(node, stepName, kind);
+      if (!s) {
+        continue;
+      }
+      const order = best ? compare(s, best) : 1;
+      if (order > 0) {
+        best = s;
+        nodes = [node];
+      } else if (order === 0) {
+        nodes.push(node);
       }
     }
-    if (best) {
-      matched.push({ stepName, node: best, ambiguous: ties > 0 });
+    const [node, ...others] = nodes;
+    if (node) {
+      matched.push({
+        stepName,
+        ...(kind === undefined ? {} : { kind }),
+        node,
+        ambiguous: others.length > 0,
+        alternatives: others.map((n) => n.id),
+      });
     } else {
       unmatched.push(stepName);
     }
@@ -101,7 +156,7 @@ export function matchSteps(
  */
 export function overlayFromSteps(
   input: Graph | WorkflowGraph,
-  stepNames: readonly string[],
+  stepNames: readonly RecordedStep[],
   options: { parked?: boolean } = {},
 ): RunOverlay {
   const graph = graphOf(input);

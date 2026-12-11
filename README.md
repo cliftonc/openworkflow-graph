@@ -364,11 +364,25 @@ it later without the source.
 
 ### Showing a Run
 
-`matchSteps(workflow, stepNames)` maps the step names a run recorded onto the
-graph's nodes. It returns `{ matched: [{ stepName, node, ambiguous }],
-unmatched }`. An exact name beats a name with OpenWorkflow's `:1`, `:2`
-repeat suffix removed, which beats a pattern. Among patterns, the one with more
-literal text wins.
+`matchSteps(workflow, recorded)` maps the steps a run recorded onto the
+graph's nodes. Each entry is a step name, or `{ name, kind }` when the host
+also records what kind of step it was. It returns
+`{ matched: [{ stepName, kind?, node, ambiguous, alternatives }], unmatched }`.
+Nodes are ranked by:
+
+1. kind: a node of the recorded kind beats nodes of other kinds, so
+   `{ name: "review", kind: "agent" }` picks the `agent` step even when a
+   `bash` step is also named `review`
+2. how the name matches: an exact name beats a name with OpenWorkflow's `:1`,
+   `:2` repeat suffix removed, which beats a pattern
+3. specificity: among patterns, more literal text wins, then fewer `*`
+   wildcards, so `reviewer:fix:2` matches `reviewer:fix:*` rather than
+   `*:fix:*`
+
+When several nodes still tie, the first is chosen, `ambiguous` is `true`, and
+`alternatives` lists the other node ids, so a host can show the choice as
+uncertain. A helper inlined at two call sites with the same names is the
+usual cause.
 
 `overlayFromSteps(workflow, stepNames, { parked? })` builds the overlay the
 renderers take. It marks the start node and every matched node as visited, and

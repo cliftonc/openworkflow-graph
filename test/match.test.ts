@@ -1,4 +1,5 @@
 import { matchSteps, overlayFromSteps } from "../src/match.js";
+import type { Graph, GraphNode } from "../src/schema.js";
 import { workflow } from "./support.js";
 import { describe, expect, it } from "vitest";
 
@@ -58,6 +59,73 @@ describe("matchSteps", () => {
   it("matches host steps and the auto-indexed names of child workflow steps", () => {
     const order = workflow("child-workflow", 1);
     expect(matchSteps(order, ["billing", "report-step"]).unmatched).toEqual([]);
+  });
+});
+
+describe("matchSteps with kinds and specificity", () => {
+  const span = { file: "x.ts", line: 1, column: 1, endLine: 1, endColumn: 1 };
+  const step = (
+    id: string,
+    kind: string,
+    ...patterns: string[]
+  ): GraphNode => ({
+    id,
+    type: "step",
+    kind,
+    label: patterns.join(" | "),
+    name: {
+      type: patterns.some((p) => p.includes("*")) ? "pattern" : "literal",
+      text: patterns.join(" | "),
+      patterns,
+    },
+    span,
+  });
+  const graph: Graph = {
+    nodes: [
+      step("a", "bash", "review"),
+      step("b", "agent", "review*"),
+      step("c", "agent", "*:fix:*"),
+      step("d", "agent", "reviewer:fix:*"),
+      step("e", "agent", "re*:*:*"),
+      step("f", "agent", "deploy:*"),
+      step("g", "agent", "deploy:*"),
+    ],
+    edges: [],
+    subgraphs: [],
+  };
+
+  it("prefers a node of the recorded kind", () => {
+    const result = matchSteps(graph, [
+      "review",
+      { name: "review", kind: "agent" },
+      { name: "review", kind: "bash" },
+      { name: "review", kind: "unknown" },
+    ]);
+    expect(result.matched.map((m) => [m.kind, m.node.id])).toEqual([
+      [undefined, "a"],
+      ["agent", "b"],
+      ["bash", "a"],
+      ["unknown", "a"],
+    ]);
+  });
+
+  it("picks the most specific pattern: longest literal, then fewest wildcards", () => {
+    const [match] = matchSteps(graph, ["reviewer:fix:2"]).matched;
+    expect(match).toMatchObject({
+      node: { id: "d" },
+      ambiguous: false,
+      alternatives: [],
+    });
+  });
+
+  it("reports ties explicitly", () => {
+    const [match] = matchSteps(graph, [{ name: "deploy:prod" }]).matched;
+    expect(match).toMatchObject({
+      stepName: "deploy:prod",
+      node: { id: "f" },
+      ambiguous: true,
+      alternatives: ["g"],
+    });
   });
 });
 
