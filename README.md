@@ -160,13 +160,30 @@ These are the same defaults OpenWorkflow uses.
 Anything the extractor can't represent becomes an `opaque` node with its
 source span and a reason. Nothing is dropped. This includes:
 
-- the step API passed to a function whose body it can't see (a
-  declaration-only function, or one in `node_modules`)
+- the step API, or a host context (an object with
+  [`@openworkflow-step`](#host-steps-openworkflow-step) methods), passed to a
+  function whose body it can't see: a `declare function`, one in
+  `node_modules`, or one that resolves only to a `.d.ts`. The reason says
+  which.
 - a callback that runs steps passed to such a function, including `.then()`
 - recursive calls, and call chains more than 32 deep
 - a step method chosen at runtime (`step[method](...)`)
 - step calls in code the walk never reaches, such as code after a `return` or a
   function that is defined but never called
+
+When a helper resolves only to a `.d.ts`, typically a workspace package
+consumed through its built `dist`, the extractor also adds a warning
+diagnostic. Point the package at its sources with `paths` in a tsconfig and
+pass it with `--tsconfig`, and the helper is followed like any other:
+
+```json
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": { "@acme/workflow-lib": ["./packages/workflow-lib/src/index.ts"] }
+  }
+}
+```
 
 Every workflow reports `stats.opaque`. Use `--max-opaque` in CI to stop new
 opaque nodes from creeping in:

@@ -49,7 +49,7 @@
             "id": "n3",
             "type": "opaque",
             "label": "runPlugin(step)",
-            "reason": "step API passed to runPlugin, which can't be followed",
+            "reason": "step API passed to runPlugin, which can't be followed: it has no body",
             "span": {
               "file": "opaque.ts",
               "line": 12,
@@ -62,7 +62,7 @@
             "id": "n4",
             "type": "opaque",
             "label": "schedule(() => step.run({ name: \"scheduled\" }, () => undefined))",
-            "reason": "callback with steps passed to schedule, which can't be followed",
+            "reason": "callback with steps passed to schedule, which can't be followed: it has no body",
             "span": {
               "file": "opaque.ts",
               "line": 14,
@@ -95,7 +95,7 @@
             "id": "n6",
             "type": "opaque",
             "label": "step .run({ name: \"first\" }, () => 1) .then(() => step.run({ name: \"second\" }, () => 2))",
-            "reason": "callback with steps passed to ….then, which can't be followed",
+            "reason": "callback with steps passed to ….then, which can't be followed: it is a built-in",
             "span": {
               "file": "opaque.ts",
               "line": 16,

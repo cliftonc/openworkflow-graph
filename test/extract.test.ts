@@ -1,7 +1,7 @@
 import { extract } from "../src/extract.js";
 import type { GraphEdge, WorkflowGraph } from "../src/schema.js";
-import { FIXTURES_DIR, extractAll, workflow } from "./support.js";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { FIXTURES_DIR, extractAll, fixture, workflow } from "./support.js";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -36,6 +36,7 @@ describe("extract", () => {
       "host-defined",
       "template-names",
       "opaque",
+      "declared-helpers",
       "charge-card",
       "fulfil-order",
     ]);
@@ -219,11 +220,92 @@ describe("extract", () => {
         .filter((n) => n.type === "opaque")
         .map((n) => [n.span.line, n.reason]),
     ).toEqual([
-      [12, "step API passed to runPlugin, which can't be followed"],
-      [14, "callback with steps passed to schedule, which can't be followed"],
-      [16, "callback with steps passed to ….then, which can't be followed"],
+      [
+        12,
+        "step API passed to runPlugin, which can't be followed: it has no body",
+      ],
+      [
+        14,
+        "callback with steps passed to schedule, which can't be followed: it has no body",
+      ],
+      [
+        16,
+        "callback with steps passed to ….then, which can't be followed: it is a built-in",
+      ],
     ]);
     expect(w.stats.opaque).toBe(3);
+  });
+
+  it("keeps a host context passed to a body-less helper as opaque", () => {
+    const w = workflow("declared-helpers");
+    expect(
+      w.graph.nodes.map((n) =>
+        n.type === "opaque" ? `opaque:${n.reason ?? ""}` : n.label,
+      ),
+    ).toEqual([
+      "declared-helpers",
+      "plan",
+      "opaque:host context passed to lint, which can't be followed: it has no body",
+      "opaque:host context passed to publishRelease, which can't be followed: only its .d.ts declaration is visible",
+      "summarise",
+      "end",
+    ]);
+    expect(w.stats.opaque).toBe(2);
+    expect(fixture("declared-helpers").diagnostics).toEqual([
+      expect.objectContaining({
+        level: "warning",
+        message: expect.stringContaining(
+          'publishRelease resolves only to a declaration in lib/prebuilt.d.ts, so its steps can\'t be followed; map the package to its TypeScript sources with "paths"',
+        ) as string,
+      }),
+    ]);
+  });
+
+  it("follows a dist-only package once tsconfig paths map it to sources", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "owg-"));
+    const host = `export interface Ctx {
+  /** @openworkflow-step kind=agent name=0 */
+  agent(phase: string): Promise<void>;
+}
+`;
+    const files: Record<string, string> = {
+      "node_modules/pkg/package.json": JSON.stringify({
+        name: "pkg",
+        types: "dist/index.d.ts",
+      }),
+      "node_modules/pkg/dist/index.d.ts": `${host}export declare function publish(ctx: Ctx): Promise<void>;\n`,
+      "pkg-src/index.ts": `${host}export async function publish(ctx: Ctx) {\n  await ctx.agent("publish");\n}\n`,
+      "wf.ts": `import { type Ctx, publish } from "pkg";
+/** @openworkflow-workflow spec=0 fn=0.run */
+declare function define(d: { name: string; run(ctx: Ctx): Promise<void> }): void;
+define({ name: "wf", async run(ctx) { await publish(ctx); } });
+`,
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: {
+          module: "nodenext",
+          strict: true,
+          paths: { pkg: ["./pkg-src/index.ts"] },
+        },
+      }),
+    };
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      writeFileSync(path.join(dir, file), text);
+    }
+    const wf = path.join(dir, "wf.ts");
+    const dist = extract({ files: [wf], root: dir });
+    expect(dist.workflows[0]?.stats.opaque).toBe(1);
+    expect(dist.diagnostics.map((d) => d.message)).toEqual([
+      expect.stringContaining("node_modules/pkg/dist/index.d.ts") as string,
+    ]);
+    const sources = extract({
+      files: [wf],
+      root: dir,
+      tsconfig: path.join(dir, "tsconfig.json"),
+    });
+    expect(sources.diagnostics).toEqual([]);
+    expect(sources.workflows[0]?.stats).toMatchObject({ opaque: 0, steps: 1 });
+    expect(sources.workflows[0]?.graph.subgraphs[0]?.label).toBe("publish()");
   });
 
   it("reports missing files and syntax errors as diagnostics", () => {

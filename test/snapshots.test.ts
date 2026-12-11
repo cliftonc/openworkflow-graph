@@ -27,7 +27,8 @@ describe.each(FIXTURES)("%s", (name) => {
 
   it("extracts at least one workflow without errors", () => {
     expect(document.workflows.length).toBeGreaterThan(0);
-    expect(document.diagnostics).toEqual([]);
+    // warnings are part of a fixture's snapshot; errors never are
+    expect(document.diagnostics.filter((d) => d.level === "error")).toEqual([]);
   });
 
   it("json", async () => {

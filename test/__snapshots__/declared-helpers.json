@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "declared-helpers",
+      "file": "declared-helpers.ts",
+      "span": {
+        "file": "declared-helpers.ts",
+        "line": 10,
+        "column": 32,
+        "endLine": 19,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "declared-helpers",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 12,
+              "column": 3,
+              "endLine": 18,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "agent",
+            "label": "plan",
+            "name": {
+              "type": "literal",
+              "text": "plan",
+              "patterns": [
+                "plan"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 14,
+              "endColumn": 45
+            }
+          },
+          {
+            "id": "n3",
+            "type": "opaque",
+            "label": "lint(ctx)",
+            "reason": "host context passed to lint, which can't be followed: it has no body",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 15,
+              "column": 11,
+              "endLine": 15,
+              "endColumn": 20
+            }
+          },
+          {
+            "id": "n4",
+            "type": "opaque",
+            "label": "publishRelease(ctx, input.tag)",
+            "reason": "host context passed to publishRelease, which can't be followed: only its .d.ts declaration is visible",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 16,
+              "column": 11,
+              "endLine": 16,
+              "endColumn": 41
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "agent",
+            "label": "summarise",
+            "name": {
+              "type": "literal",
+              "text": "summarise",
+              "patterns": [
+                "summarise"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 17,
+              "column": 11,
+              "endLine": 17,
+              "endColumn": 44
+            }
+          },
+          {
+            "id": "n6",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "declared-helpers.ts",
+              "line": 18,
+              "column": 3,
+              "endLine": 18,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 6,
+        "edges": 5,
+        "steps": 2,
+        "opaque": 2,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "message": "publishRelease resolves only to a declaration in lib/prebuilt.d.ts, so its steps can't be followed; map the package to its TypeScript sources with \"paths\" in a tsconfig and pass it with --tsconfig",
+      "span": {
+        "file": "declared-helpers.ts",
+        "line": 16,
+        "column": 11,
+        "endLine": 16,
+        "endColumn": 41
+      }
+    }
+  ]
+}

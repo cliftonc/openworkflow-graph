@@ -141,6 +141,7 @@ export function extract(options: ExtractOptions): GraphDocument {
   };
 
   const workflows: WorkflowGraph[] = [];
+  const reported = new Set<string>();
   for (const sourceFile of sourceFiles) {
     for (const call of sourceFile.getDescendantsOfKind(
       SyntaxKind.CallExpression,
@@ -181,6 +182,13 @@ export function extract(options: ExtractOptions): GraphDocument {
       }
       const builder = new GraphBuilder({ span, childWorkflow });
       const graph = builder.build(fn, name ?? "workflow");
+      for (const diagnostic of builder.diagnostics) {
+        const key = JSON.stringify(diagnostic);
+        if (!reported.has(key)) {
+          reported.add(key);
+          diagnostics.push(diagnostic);
+        }
+      }
       const steps = graph.nodes.filter((n) => n.type === "step");
       const stats: WorkflowStats = {
         nodes: graph.nodes.length,

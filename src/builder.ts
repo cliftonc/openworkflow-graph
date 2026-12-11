@@ -10,6 +10,7 @@ import {
 import type {
   BuiltinStepKind,
   ChildWorkflowRef,
+  Diagnostic,
   EdgeKind,
   Graph,
   GraphEdge,
@@ -31,6 +32,7 @@ import {
   Node,
   type Statement,
   SyntaxKind,
+  type Type,
   type ts,
 } from "ts-morph";
 
@@ -76,6 +78,7 @@ interface TryFrame {
 }
 
 interface Snapshot {
+  diagnostics: number;
   nodes: number;
   edges: number;
   subgraphs: number;
@@ -185,23 +188,78 @@ function calleeText(call: Node): string {
   return oneLine(callee.getText());
 }
 
-/**
- * Does the call return an object with `@openworkflow-step` methods? A host
- * that wraps the step API this way exposes its steps through the tags.
- */
-function returnsTaggedHost(call: Node): boolean {
-  let type = call.getType();
-  const awaited = type.getTypeArguments()[0];
-  if (type.getSymbol()?.getName() === "Promise" && awaited) {
-    type = awaited;
+/** Does a type (or the type a promise resolves to) have tagged step methods? */
+function hasTaggedMembers(type: Type): boolean {
+  let resolved = type;
+  const awaited = resolved.getTypeArguments()[0];
+  if (resolved.getSymbol()?.getName() === "Promise" && awaited) {
+    resolved = awaited;
   }
-  return type
+  return resolved
     .getProperties()
     .some((property) =>
       property
         .getDeclarations()
         .some((declaration) => findStepTagOnDeclaration(declaration)),
     );
+}
+
+/**
+ * Does the call return an object with `@openworkflow-step` methods? A host
+ * that wraps the step API this way exposes its steps through the tags.
+ */
+function returnsTaggedHost(call: Node): boolean {
+  return hasTaggedMembers(call.getType());
+}
+
+/** Is this value a host context, an object with tagged step methods? */
+function isTaggedHost(value: Node): boolean {
+  return (
+    (Node.isIdentifier(value) ||
+      Node.isPropertyAccessExpression(value) ||
+      Node.isThisExpression(value)) &&
+    hasTaggedMembers(value.getType())
+  );
+}
+
+/**
+ * Why a called function can't be followed, from its declarations: none at
+ * all, declarations without a body, or only a `.d.ts` (a package consumed
+ * through its build output). `declarationFile` is set for the last case.
+ */
+function whyUnfollowable(call: Node): {
+  reason: string;
+  declarationFile?: Node;
+} {
+  const callee =
+    Node.isCallExpression(call) || Node.isNewExpression(call)
+      ? unwrap(call.getExpression())
+      : call;
+  let symbol = callee.getSymbol();
+  if (symbol?.isAlias()) {
+    symbol = symbol.getAliasedSymbol() ?? symbol;
+  }
+  const declarations = symbol?.getDeclarations() ?? [];
+  if (declarations.length === 0) {
+    return { reason: "its declaration can't be found" };
+  }
+  const file = declarations[0]?.getSourceFile();
+  if (declarations.every((d) => d.getSourceFile().isDeclarationFile())) {
+    const program = callee.getProject().getProgram().compilerObject;
+    const builtin = declarations.some((d) =>
+      program.isSourceFileDefaultLibrary(d.getSourceFile().compilerNode),
+    );
+    return builtin || !file
+      ? { reason: "it is a built-in" }
+      : {
+          reason: "only its .d.ts declaration is visible",
+          declarationFile: file,
+        };
+  }
+  if (declarations.some((d) => d.getSourceFile().isInNodeModules())) {
+    return { reason: "it is in node_modules" };
+  }
+  return { reason: "it has no body" };
 }
 
 export interface BuilderOptions {
@@ -221,6 +279,8 @@ export class GraphBuilder {
   readonly nodes: GraphNode[] = [];
   readonly edges: GraphEdge[] = [];
   readonly subgraphs: Subgraph[] = [];
+  /** Problems found while building, for the document's diagnostics. */
+  readonly diagnostics: Diagnostic[] = [];
   private nodeSequence = 0;
   private subgraphSequence = 0;
   /** Bumped by flow that adds no node: break, continue, helper returns. */
@@ -299,6 +359,7 @@ export class GraphBuilder {
 
   private snapshot(): Snapshot {
     return {
+      diagnostics: this.diagnostics.length,
       nodes: this.nodes.length,
       edges: this.edges.length,
       subgraphs: this.subgraphs.length,
@@ -315,6 +376,7 @@ export class GraphBuilder {
   }
 
   private restore(snapshot: Snapshot): void {
+    this.diagnostics.length = snapshot.diagnostics;
     this.nodes.length = snapshot.nodes;
     this.edges.length = snapshot.edges;
     this.subgraphs.length = snapshot.subgraphs;
@@ -1098,21 +1160,29 @@ export class GraphBuilder {
     const callee = calleeText(call);
     for (const arg of args) {
       const value = unwrap(arg);
+      let what: string | undefined;
+      // a host factory hands back tagged step methods, so its steps are seen
       if (this.isStepApi(value)) {
-        // a host factory hands back tagged step methods, so its steps are seen
-        if (!returnsTaggedHost(call)) {
-          current = this.opaque(
-            call,
-            `step API passed to ${callee}, which can't be followed`,
-            current,
-          );
-        }
+        what = returnsTaggedHost(call) ? undefined : "step API";
+      } else if (isTaggedHost(value)) {
+        what = returnsTaggedHost(call) ? undefined : "host context";
       } else if (isFunctionNode(value) && this.functionHasSteps(value, call)) {
+        what = "callback with steps";
+      }
+      if (what) {
+        const why = whyUnfollowable(call);
         current = this.opaque(
           call,
-          `callback with steps passed to ${callee}, which can't be followed`,
+          `${what} passed to ${callee}, which can't be followed: ${why.reason}`,
           current,
         );
+        if (why.declarationFile) {
+          this.diagnostics.push({
+            level: "warning",
+            message: `${callee} resolves only to a declaration in ${this.options.span(why.declarationFile).file}, so its steps can't be followed; map the package to its TypeScript sources with "paths" in a tsconfig and pass it with --tsconfig`,
+            span: this.options.span(call),
+          });
+        }
       }
     }
     return current;
