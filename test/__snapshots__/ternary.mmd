@@ -1,0 +1,13 @@
+flowchart TD
+  n1(["ternary"])
+  n2{"?:"}
+  n3("save-draft<br/>«run»")
+  n4("publish<br/>«run»")
+  n5("notify<br/>«run»")
+  n6((("return")))
+  n1 --> n2
+  n2 -->|"input.draft"| n3
+  n2 -->|"!input.draft"| n4
+  n3 --> n5
+  n4 --> n5
+  n5 --> n6

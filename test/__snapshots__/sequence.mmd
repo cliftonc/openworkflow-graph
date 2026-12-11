@@ -1,0 +1,14 @@
+flowchart TD
+  n1(["welcome"])
+  n2("fetch-user<br/>«run»")
+  n3("send-email<br/>«run»")
+  n4[/"cool-off<br/>«sleep»"\]
+  n5>"user-welcomed<br/>«sendSignal»"]
+  n6[\"await-reply<br/>«waitForSignal»"\]
+  n7((("return")))
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7

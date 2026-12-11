@@ -1,0 +1,47 @@
+digraph "workflows" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  subgraph "cluster_w0_workflow" {
+    label="charge-card";
+    "w0_n1" [label="charge-card", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w0_n2" [label="charge\n«run»", shape=box, style="rounded"];
+    "w0_n3" [label="return", shape=doublecircle];
+  }
+  subgraph "cluster_w1_workflow" {
+    label="fulfil-order (v3)";
+    "w1_n1" [label="fulfil-order", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w1_n2" [label="charge-card\n«runWorkflow»", shape=box3d];
+    "w1_n3" [label="if", shape=diamond];
+    "w1_n4" [label="return", shape=doublecircle];
+    "w1_n5" [label="Promise.all", shape=parallelogram];
+    "w1_n6" [label="reserve:*\n«run»", shape=box, style="rounded"];
+    "w1_n7" [label="join", shape=parallelogram];
+    "w1_n8" [label="ship\n«run»", shape=box, style="rounded"];
+    "w1_n9" [label="catch", shape=trapezium];
+    "w1_n10" [label="shipping-failed\n«sendSignal»", shape=cds];
+    "w1_n11" [label="throw new Error(\"shipping failed\")", shape=octagon, color="#c0392b"];
+    "w1_n12" [label="if", shape=diamond];
+    "w1_n13" [label="wait-for-review-window\n«sleep»", shape=box, style="rounded,dashed"];
+    "w1_n14" [label="delivered\n«waitForSignal»", shape=invhouse];
+    "w1_n15" [label="return", shape=doublecircle];
+  }
+  "w0_n1" -> "w0_n2";
+  "w0_n2" -> "w0_n3";
+  "w1_n1" -> "w1_n2";
+  "w1_n2" -> "w1_n3";
+  "w1_n3" -> "w1_n4" [label="!paid"];
+  "w1_n3" -> "w1_n5" [label="paid"];
+  "w1_n5" -> "w1_n6" [label="each item of input.items"];
+  "w1_n6" -> "w1_n7";
+  "w1_n7" -> "w1_n8";
+  "w1_n8" -> "w1_n9" [style=dashed, color="#c0392b"];
+  "w1_n9" -> "w1_n10";
+  "w1_n10" -> "w1_n11";
+  "w1_n8" -> "w1_n12";
+  "w1_n12" -> "w1_n13" [label="!input.express"];
+  "w1_n13" -> "w1_n14";
+  "w1_n12" -> "w1_n14" [label="input.express"];
+  "w1_n14" -> "w1_n15";
+  "w1_n2" -> "w0_n1" [style=dashed, color="#888888", label="runs"];
+}

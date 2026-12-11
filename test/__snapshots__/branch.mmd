@@ -1,0 +1,26 @@
+flowchart TD
+  n1(["triage"])
+  n2{"if"}
+  n3("page-oncall<br/>«run»")
+  n4{"if"}
+  n5("summarise<br/>«run»")
+  n6("queue<br/>«run»")
+  n7{"switch (classify(input.text))"}
+  n8("label-bug<br/>«run»")
+  n9("label-feature<br/>«run»")
+  n10("label-question<br/>«run»")
+  n11((("end")))
+  n1 --> n2
+  n2 -->|"input.urgent"| n3
+  n2 -->|"!input.urgent"| n4
+  n4 -->|"input.text.length #gt; 1000"| n5
+  n4 -->|"!(input.text.length #gt; 1000)"| n6
+  n3 --> n7
+  n5 --> n7
+  n6 --> n7
+  n7 -->|"classify(input.text) === #quot;bug#quot;"| n8
+  n7 -->|"classify(input.text) === #quot;feature#quot;"| n9
+  n7 -->|"default"| n10
+  n10 --> n11
+  n8 --> n11
+  n9 --> n11

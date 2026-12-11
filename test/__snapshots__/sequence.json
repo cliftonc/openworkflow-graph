@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "welcome",
+      "version": "2",
+      "file": "sequence.ts",
+      "span": {
+        "file": "sequence.ts",
+        "line": 6,
+        "column": 24,
+        "endLine": 22,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "welcome",
+            "span": {
+              "file": "sequence.ts",
+              "line": 8,
+              "column": 3,
+              "endLine": 21,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "run",
+            "label": "fetch-user",
+            "name": {
+              "type": "literal",
+              "text": "fetch-user",
+              "patterns": [
+                "fetch-user"
+              ]
+            },
+            "span": {
+              "file": "sequence.ts",
+              "line": 9,
+              "column": 24,
+              "endLine": 11,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "send-email",
+            "name": {
+              "type": "literal",
+              "text": "send-email",
+              "patterns": [
+                "send-email"
+              ]
+            },
+            "span": {
+              "file": "sequence.ts",
+              "line": 12,
+              "column": 11,
+              "endLine": 12,
+              "endColumn": 72
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "sleep",
+            "label": "cool-off",
+            "name": {
+              "type": "literal",
+              "text": "cool-off",
+              "patterns": [
+                "cool-off"
+              ]
+            },
+            "span": {
+              "file": "sequence.ts",
+              "line": 13,
+              "column": 11,
+              "endLine": 13,
+              "endColumn": 39
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "sendSignal",
+            "label": "user-welcomed",
+            "name": {
+              "type": "literal",
+              "text": "user-welcomed",
+              "patterns": [
+                "user-welcomed"
+              ]
+            },
+            "span": {
+              "file": "sequence.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 14,
+              "endColumn": 75
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "waitForSignal",
+            "label": "await-reply",
+            "name": {
+              "type": "literal",
+              "text": "await-reply",
+              "patterns": [
+                "await-reply"
+              ]
+            },
+            "span": {
+              "file": "sequence.ts",
+              "line": 15,
+              "column": 25,
+              "endLine": 19,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n7",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "sequence.ts",
+              "line": 20,
+              "column": 5,
+              "endLine": 20,
+              "endColumn": 40
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 7,
+        "edges": 6,
+        "steps": 5,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

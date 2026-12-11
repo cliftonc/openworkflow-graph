@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "helpers",
+      "file": "helpers.ts",
+      "span": {
+        "file": "helpers.ts",
+        "line": 10,
+        "column": 24,
+        "endLine": 21,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "helpers",
+            "span": {
+              "file": "helpers.ts",
+              "line": 12,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "loop",
+            "label": "for (const repo of input.repos)",
+            "span": {
+              "file": "helpers.ts",
+              "line": 13,
+              "column": 5,
+              "endLine": 15,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "clone:*",
+            "name": {
+              "type": "pattern",
+              "text": "clone:*",
+              "patterns": [
+                "clone:*"
+              ]
+            },
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 5,
+              "column": 9,
+              "endLine": 5,
+              "endColumn": 61
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "run",
+            "label": "push:*",
+            "name": {
+              "type": "pattern",
+              "text": "push:*",
+              "patterns": [
+                "push:*"
+              ]
+            },
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 6,
+              "column": 9,
+              "endLine": 6,
+              "endColumn": 60
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "run",
+            "label": "review:*",
+            "name": {
+              "type": "pattern",
+              "text": "review:*",
+              "patterns": [
+                "review:*"
+              ]
+            },
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 13,
+              "column": 22,
+              "endLine": 16,
+              "endColumn": 6
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n6",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 17,
+              "column": 9,
+              "endLine": 17,
+              "endColumn": 12
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n7",
+            "type": "step",
+            "kind": "run",
+            "label": "comment",
+            "name": {
+              "type": "literal",
+              "text": "comment",
+              "patterns": [
+                "comment"
+              ]
+            },
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 24,
+              "column": 11,
+              "endLine": 24,
+              "endColumn": 55
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n8",
+            "type": "loop",
+            "label": "for (let i = 0; ; i++)",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 43,
+              "column": 3,
+              "endLine": 49,
+              "endColumn": 4
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n9",
+            "type": "step",
+            "kind": "run",
+            "label": "flaky",
+            "name": {
+              "type": "literal",
+              "text": "flaky",
+              "patterns": [
+                "flaky"
+              ]
+            },
+            "span": {
+              "file": "helpers.ts",
+              "line": 18,
+              "column": 30,
+              "endLine": 18,
+              "endColumn": 66
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n10",
+            "type": "catch",
+            "label": "catch (error)",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 46,
+              "column": 7,
+              "endLine": 48,
+              "endColumn": 6
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n11",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 47,
+              "column": 11,
+              "endLine": 47,
+              "endColumn": 24
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n12",
+            "type": "throw",
+            "label": "throw error",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 47,
+              "column": 26,
+              "endLine": 47,
+              "endColumn": 38
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n13",
+            "type": "step",
+            "kind": "run",
+            "label": "try",
+            "name": {
+              "type": "literal",
+              "text": "try",
+              "patterns": [
+                "try"
+              ]
+            },
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 35,
+              "column": 9,
+              "endLine": 35,
+              "endColumn": 43
+            },
+            "subgraph": "s5"
+          },
+          {
+            "id": "n14",
+            "type": "opaque",
+            "label": "retryForever(step, n + 1)",
+            "reason": "recursive call",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 36,
+              "column": 9,
+              "endLine": 36,
+              "endColumn": 34
+            },
+            "subgraph": "s5"
+          },
+          {
+            "id": "n15",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "helpers.ts",
+              "line": 20,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "loop"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n2",
+            "kind": "back",
+            "label": "const repo of input.repos"
+          },
+          {
+            "from": "n2",
+            "to": "n5",
+            "kind": "exit",
+            "label": "done"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "branch",
+            "label": "!ok"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n8",
+            "kind": "branch",
+            "label": "ok"
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "loop"
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "kind": "error"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "branch",
+            "label": "i >= attempts"
+          },
+          {
+            "from": "n11",
+            "to": "n8",
+            "kind": "back",
+            "label": "!(i >= attempts)"
+          },
+          {
+            "from": "n9",
+            "to": "n13",
+            "kind": "next"
+          },
+          {
+            "from": "n13",
+            "to": "n14",
+            "kind": "next"
+          },
+          {
+            "from": "n14",
+            "to": "n15",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "s1",
+            "kind": "call",
+            "label": "syncRepo()",
+            "span": {
+              "file": "helpers.ts",
+              "line": 14,
+              "column": 13,
+              "endLine": 14,
+              "endColumn": 42
+            },
+            "definition": {
+              "file": "lib/repo.ts",
+              "line": 4,
+              "column": 1,
+              "endLine": 7,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s2",
+            "kind": "call",
+            "label": "Reviewer.review()",
+            "span": {
+              "file": "helpers.ts",
+              "line": 17,
+              "column": 11,
+              "endLine": 17,
+              "endColumn": 36
+            },
+            "definition": {
+              "file": "lib/repo.ts",
+              "line": 12,
+              "column": 3,
+              "endLine": 21,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "s3",
+            "kind": "call",
+            "label": "Reviewer.comment()",
+            "parent": "s2",
+            "span": {
+              "file": "lib/repo.ts",
+              "line": 18,
+              "column": 13,
+              "endLine": 18,
+              "endColumn": 29
+            },
+            "definition": {
+              "file": "lib/repo.ts",
+              "line": 23,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "s4",
+            "kind": "call",
+            "label": "withRetry()",
+            "span": {
+              "file": "helpers.ts",
+              "line": 18,
+              "column": 11,
+              "endLine": 18,
+              "endColumn": 67
+            },
+            "definition": {
+              "file": "lib/repo.ts",
+              "line": 39,
+              "column": 1,
+              "endLine": 50,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s5",
+            "kind": "call",
+            "label": "retryForever()",
+            "span": {
+              "file": "helpers.ts",
+              "line": 19,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 32
+            },
+            "definition": {
+              "file": "lib/repo.ts",
+              "line": 34,
+              "column": 1,
+              "endLine": 37,
+              "endColumn": 2
+            }
+          }
+        ]
+      },
+      "stats": {
+        "nodes": 15,
+        "edges": 17,
+        "steps": 6,
+        "opaque": 1,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

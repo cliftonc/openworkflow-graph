@@ -1,0 +1,30 @@
+digraph "triage" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="triage", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="if", shape=diamond];
+  "n3" [label="page-oncall\n«run»", shape=box, style="rounded"];
+  "n4" [label="if", shape=diamond];
+  "n5" [label="summarise\n«run»", shape=box, style="rounded"];
+  "n6" [label="queue\n«run»", shape=box, style="rounded"];
+  "n7" [label="switch (classify(input.text))", shape=diamond];
+  "n8" [label="label-bug\n«run»", shape=box, style="rounded"];
+  "n9" [label="label-feature\n«run»", shape=box, style="rounded"];
+  "n10" [label="label-question\n«run»", shape=box, style="rounded"];
+  "n11" [label="end", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3" [label="input.urgent"];
+  "n2" -> "n4" [label="!input.urgent"];
+  "n4" -> "n5" [label="input.text.length > 1000"];
+  "n4" -> "n6" [label="!(input.text.length > 1000)"];
+  "n3" -> "n7";
+  "n5" -> "n7";
+  "n6" -> "n7";
+  "n7" -> "n8" [label="classify(input.text) === \"bug\""];
+  "n7" -> "n9" [label="classify(input.text) === \"feature\""];
+  "n7" -> "n10" [label="default"];
+  "n10" -> "n11";
+  "n8" -> "n11";
+  "n9" -> "n11";
+}

@@ -1,0 +1,30 @@
+flowchart TD
+  n1(["parallel"])
+  n2[/"Promise.all"/]
+  n3("fetch-a<br/>«run»")
+  n4("fetch-b<br/>«run»")
+  n5[/"join"/]
+  n6[/"Promise.allSettled"/]
+  n7("process:*<br/>«run»")
+  n8[/"join"/]
+  n9[/"Promise.all"/]
+  n10[/"settle<br/>«sleep»"\]
+  n11("warm-cache<br/>«run»")
+  n12("prime<br/>«run»")
+  n13[/"join"/]
+  n14((("return")))
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4
+  n3 --> n5
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"each id of input.ids"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n9 --> n11
+  n11 --> n12
+  n10 --> n13
+  n12 --> n13
+  n13 --> n14

@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "short-circuit",
+      "file": "short-circuit.ts",
+      "span": {
+        "file": "short-circuit.ts",
+        "line": 3,
+        "column": 29,
+        "endLine": 14,
+        "endColumn": 3
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "short-circuit",
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 6,
+              "column": 30,
+              "endLine": 14,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "n2",
+            "type": "branch",
+            "label": "&&",
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 7,
+              "column": 3,
+              "endLine": 7,
+              "endColumn": 72
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "notify",
+            "name": {
+              "type": "literal",
+              "text": "notify",
+              "patterns": [
+                "notify"
+              ]
+            },
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 7,
+              "column": 26,
+              "endLine": 7,
+              "endColumn": 71
+            }
+          },
+          {
+            "id": "n4",
+            "type": "branch",
+            "label": "||",
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 9,
+              "column": 5,
+              "endLine": 10,
+              "endColumn": 52
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "run",
+            "label": "check",
+            "name": {
+              "type": "literal",
+              "text": "check",
+              "patterns": [
+                "check"
+              ]
+            },
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 10,
+              "column": 12,
+              "endLine": 10,
+              "endColumn": 51
+            }
+          },
+          {
+            "id": "n6",
+            "type": "branch",
+            "label": "??",
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 12,
+              "column": 5,
+              "endLine": 12,
+              "endColumn": 76
+            }
+          },
+          {
+            "id": "n7",
+            "type": "step",
+            "kind": "run",
+            "label": "compute",
+            "name": {
+              "type": "literal",
+              "text": "compute",
+              "patterns": [
+                "compute"
+              ]
+            },
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 12,
+              "column": 28,
+              "endLine": 12,
+              "endColumn": 75
+            }
+          },
+          {
+            "id": "n8",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "short-circuit.ts",
+              "line": 13,
+              "column": 3,
+              "endLine": 13,
+              "endColumn": 35
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "branch",
+            "label": "input.notify"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "kind": "branch",
+            "label": "!input.notify"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "branch",
+            "label": "!(input.cached !== undefined)"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n6",
+            "kind": "branch",
+            "label": "input.cached !== undefined"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "branch",
+            "label": "input.cached == null"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n8",
+            "kind": "branch",
+            "label": "input.cached != null"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 8,
+        "edges": 10,
+        "steps": 3,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

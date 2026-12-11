@@ -1,0 +1,20 @@
+digraph "early-exit" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="early-exit", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="if", shape=diamond];
+  "n3" [label="throw new Error(\"id is required\")", shape=octagon, color="#c0392b"];
+  "n4" [label="lookup\n«run»", shape=box, style="rounded"];
+  "n5" [label="if", shape=diamond];
+  "n6" [label="return", shape=doublecircle];
+  "n7" [label="apply\n«run»", shape=box, style="rounded"];
+  "n8" [label="return", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3" [label="!input.id"];
+  "n2" -> "n4" [label="input.id"];
+  "n4" -> "n5";
+  "n5" -> "n6" [label="!exists && !input.force"];
+  "n5" -> "n7" [label="!(!exists && !input.force)"];
+  "n7" -> "n8";
+}

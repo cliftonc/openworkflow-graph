@@ -1,0 +1,35 @@
+digraph "workflows" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  subgraph "cluster_w0_workflow" {
+    label="hosted";
+    "w0_n1" [label="hosted", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w0_n2" [label="plan\n«agent»", shape=box, style="rounded,bold"];
+    "w0_n3" [label="plan-approval\n«approval»", shape=box, style="rounded,bold"];
+    "w0_n4" [label="if", shape=diamond];
+    "w0_n5" [label="build:*\n«bash»", shape=box, style="rounded,bold"];
+    "w0_n6" [label="implement\n«agent»", shape=box, style="rounded,bold"];
+    "w0_n7" [label="end", shape=doublecircle];
+  }
+  subgraph "cluster_w1_workflow" {
+    label="host-defined (v4)";
+    "w1_n1" [label="host-defined", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w1_n2" [label="plan\n«agent»", shape=box, style="rounded,bold"];
+    "w1_n3" [label="for (let i = 0; i < 3; i++)", shape=hexagon];
+    "w1_n4" [label="fix:*\n«bash»", shape=box, style="rounded,bold"];
+    "w1_n5" [label="end", shape=doublecircle];
+  }
+  "w0_n1" -> "w0_n2";
+  "w0_n2" -> "w0_n3";
+  "w0_n3" -> "w0_n4";
+  "w0_n4" -> "w0_n5" [label="await ctx.approval({ gate: \"plan-approval\", message: plan })"];
+  "w0_n5" -> "w0_n6";
+  "w0_n6" -> "w0_n7";
+  "w0_n4" -> "w0_n7" [label="!(await ctx.approval({ gate: \"plan-approval\", message: plan…"];
+  "w1_n1" -> "w1_n2";
+  "w1_n2" -> "w1_n3";
+  "w1_n3" -> "w1_n4";
+  "w1_n4" -> "w1_n3" [label="i < 3", style=bold];
+  "w1_n3" -> "w1_n5" [label="!(i < 3)"];
+}

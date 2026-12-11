@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "opaque",
+      "file": "opaque.ts",
+      "span": {
+        "file": "opaque.ts",
+        "line": 7,
+        "column": 23,
+        "endLine": 21,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "opaque",
+            "span": {
+              "file": "opaque.ts",
+              "line": 9,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "run",
+            "label": "before",
+            "name": {
+              "type": "literal",
+              "text": "before",
+              "patterns": [
+                "before"
+              ]
+            },
+            "span": {
+              "file": "opaque.ts",
+              "line": 10,
+              "column": 11,
+              "endLine": 10,
+              "endColumn": 56
+            }
+          },
+          {
+            "id": "n3",
+            "type": "opaque",
+            "label": "runPlugin(step)",
+            "reason": "step API passed to runPlugin, which can't be followed",
+            "span": {
+              "file": "opaque.ts",
+              "line": 12,
+              "column": 11,
+              "endLine": 12,
+              "endColumn": 26
+            }
+          },
+          {
+            "id": "n4",
+            "type": "opaque",
+            "label": "schedule(() => step.run({ name: \"scheduled\" }, () => undefined))",
+            "reason": "callback with steps passed to schedule, which can't be followed",
+            "span": {
+              "file": "opaque.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 14,
+              "endColumn": 75
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "run",
+            "label": "first",
+            "name": {
+              "type": "literal",
+              "text": "first",
+              "patterns": [
+                "first"
+              ]
+            },
+            "span": {
+              "file": "opaque.ts",
+              "line": 16,
+              "column": 11,
+              "endLine": 17,
+              "endColumn": 39
+            }
+          },
+          {
+            "id": "n6",
+            "type": "opaque",
+            "label": "step .run({ name: \"first\" }, () => 1) .then(() => step.run({ name: \"second\" }, () => 2))",
+            "reason": "callback with steps passed to ….then, which can't be followed",
+            "span": {
+              "file": "opaque.ts",
+              "line": 16,
+              "column": 11,
+              "endLine": 18,
+              "endColumn": 57
+            }
+          },
+          {
+            "id": "n7",
+            "type": "step",
+            "kind": "run",
+            "label": "after",
+            "name": {
+              "type": "literal",
+              "text": "after",
+              "patterns": [
+                "after"
+              ]
+            },
+            "span": {
+              "file": "opaque.ts",
+              "line": 19,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 55
+            }
+          },
+          {
+            "id": "n8",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "opaque.ts",
+              "line": 20,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 8,
+        "edges": 7,
+        "steps": 3,
+        "opaque": 3,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

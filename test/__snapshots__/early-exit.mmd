@@ -1,0 +1,18 @@
+flowchart TD
+  n1(["early-exit"])
+  n2{"if"}
+  n3["throw new Error(#quot;id is required#quot;)"]
+  n4("lookup<br/>«run»")
+  n5{"if"}
+  n6((("return")))
+  n7("apply<br/>«run»")
+  n8((("return")))
+  n1 --> n2
+  n2 -->|"!input.id"| n3
+  n2 -->|"input.id"| n4
+  n4 --> n5
+  n5 -->|"!exists && !input.force"| n6
+  n5 -->|"!(!exists && !input.force)"| n7
+  n7 --> n8
+  classDef throw stroke:#c0392b,color:#c0392b
+  class n3 throw

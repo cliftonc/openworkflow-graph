@@ -1,0 +1,33 @@
+digraph "try-catch" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="try-catch", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="charge\n«run»", shape=box, style="rounded"];
+  "n3" [label="reserve\n«run»", shape=box, style="rounded"];
+  "n4" [label="if", shape=diamond];
+  "n5" [label="catch (error)", shape=trapezium];
+  "n6" [label="refund\n«run»", shape=box, style="rounded"];
+  "n7" [label="return", shape=doublecircle];
+  "n8" [label="release-lock\n«run»", shape=box, style="rounded"];
+  "n9" [label="ship\n«run»", shape=box, style="rounded"];
+  "n10" [label="finally", shape=trapezium];
+  "n11" [label="audit\n«run»", shape=box, style="rounded"];
+  "n12" [label="rethrow", shape=octagon, color="#c0392b"];
+  "n13" [label="return", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n2" -> "n5" [style=dashed, color="#c0392b"];
+  "n3" -> "n5" [style=dashed, color="#c0392b"];
+  "n4" -> "n5" [label="stock === 0 (throw)", style=dashed, color="#c0392b"];
+  "n5" -> "n6";
+  "n6" -> "n7";
+  "n4" -> "n8" [label="!(stock === 0)"];
+  "n8" -> "n9";
+  "n9" -> "n10";
+  "n9" -> "n10" [style=dashed, color="#c0392b"];
+  "n10" -> "n11";
+  "n11" -> "n12" [label="rethrow", style=dashed, color="#c0392b"];
+  "n11" -> "n13";
+}

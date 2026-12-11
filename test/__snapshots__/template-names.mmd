@@ -1,0 +1,14 @@
+flowchart TD
+  n1(["template-names"])
+  n2("fix:*<br/>«run»")
+  n3("deploy:staging #124; deploy:production<br/>«run»")
+  n4("note-*<br/>«run»")
+  n5("many #124; one<br/>«run»")
+  n6("computeName()<br/>«run»")
+  n7((("end")))
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7

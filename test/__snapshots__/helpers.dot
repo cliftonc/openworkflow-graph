@@ -1,0 +1,62 @@
+digraph "helpers" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="helpers", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="for (const repo of input.repos)", shape=hexagon];
+  "n15" [label="end", shape=doublecircle];
+  subgraph "cluster_s1" {
+    label="syncRepo()";
+    style="rounded,dashed";
+    color="#888888";
+    "n3" [label="clone:*\n«run»", shape=box, style="rounded"];
+    "n4" [label="push:*\n«run»", shape=box, style="rounded"];
+  }
+  subgraph "cluster_s2" {
+    label="Reviewer.review()";
+    style="rounded,dashed";
+    color="#888888";
+    "n5" [label="review:*\n«run»", shape=box, style="rounded"];
+    "n6" [label="if", shape=diamond];
+    subgraph "cluster_s3" {
+      label="Reviewer.comment()";
+      style="rounded,dashed";
+      color="#888888";
+      "n7" [label="comment\n«run»", shape=box, style="rounded"];
+    }
+  }
+  subgraph "cluster_s4" {
+    label="withRetry()";
+    style="rounded,dashed";
+    color="#888888";
+    "n8" [label="for (let i = 0; ; i++)", shape=hexagon];
+    "n9" [label="flaky\n«run»", shape=box, style="rounded"];
+    "n10" [label="catch (error)", shape=trapezium];
+    "n11" [label="if", shape=diamond];
+    "n12" [label="throw error", shape=octagon, color="#c0392b"];
+  }
+  subgraph "cluster_s5" {
+    label="retryForever()";
+    style="rounded,dashed";
+    color="#888888";
+    "n13" [label="try\n«run»", shape=box, style="rounded"];
+    "n14" [label="retryForever(step, n + 1)\n«opaque»", shape=note, style="dashed", color="#888888"];
+  }
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n4" -> "n2" [label="const repo of input.repos", style=bold];
+  "n2" -> "n5" [label="done"];
+  "n5" -> "n6";
+  "n6" -> "n7" [label="!ok"];
+  "n7" -> "n8";
+  "n6" -> "n8" [label="ok"];
+  "n8" -> "n9";
+  "n9" -> "n10" [style=dashed, color="#c0392b"];
+  "n10" -> "n11";
+  "n11" -> "n12" [label="i >= attempts"];
+  "n11" -> "n8" [label="!(i >= attempts)", style=bold];
+  "n9" -> "n13";
+  "n13" -> "n14";
+  "n14" -> "n15";
+}

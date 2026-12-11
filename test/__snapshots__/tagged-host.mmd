@@ -1,0 +1,31 @@
+flowchart TD
+  subgraph w0_workflow ["hosted"]
+    w0_n1(["hosted"])
+    w0_n2["plan<br/>«agent»"]
+    w0_n3["plan-approval<br/>«approval»"]
+    w0_n4{"if"}
+    w0_n5["build:*<br/>«bash»"]
+    w0_n6["implement<br/>«agent»"]
+    w0_n7((("end")))
+  end
+  subgraph w1_workflow ["host-defined (v4)"]
+    w1_n1(["host-defined"])
+    w1_n2["plan<br/>«agent»"]
+    w1_n3{{"for (let i = 0; i #lt; 3; i++)"}}
+    w1_n4["fix:*<br/>«bash»"]
+    w1_n5((("end")))
+  end
+  w0_n1 --> w0_n2
+  w0_n2 --> w0_n3
+  w0_n3 --> w0_n4
+  w0_n4 -->|"await ctx.approval({ gate: #quot;plan-approval#quot;, message: plan })"| w0_n5
+  w0_n5 --> w0_n6
+  w0_n6 --> w0_n7
+  w0_n4 -->|"!(await ctx.approval({ gate: #quot;plan-approval#quot;, message: plan…"| w0_n7
+  w1_n1 --> w1_n2
+  w1_n2 --> w1_n3
+  w1_n3 --> w1_n4
+  w1_n4 -->|"i #lt; 3"| w1_n3
+  w1_n3 -->|"!(i #lt; 3)"| w1_n5
+  classDef host stroke-width:2px
+  class w0_n2,w0_n3,w0_n5,w0_n6,w1_n2,w1_n4 host

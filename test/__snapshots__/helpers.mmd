@@ -1,0 +1,48 @@
+flowchart TD
+  n1(["helpers"])
+  n2{{"for (const repo of input.repos)"}}
+  n15((("end")))
+  subgraph s1 ["syncRepo()"]
+    n3("clone:*<br/>«run»")
+    n4("push:*<br/>«run»")
+  end
+  subgraph s2 ["Reviewer.review()"]
+    n5("review:*<br/>«run»")
+    n6{"if"}
+    subgraph s3 ["Reviewer.comment()"]
+      n7("comment<br/>«run»")
+    end
+  end
+  subgraph s4 ["withRetry()"]
+    n8{{"for (let i = 0; ; i++)"}}
+    n9("flaky<br/>«run»")
+    n10[\"catch (error)"/]
+    n11{"if"}
+    n12["throw error"]
+  end
+  subgraph s5 ["retryForever()"]
+    n13("try<br/>«run»")
+    n14["retryForever(step, n + 1)<br/>«opaque»"]
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 -->|"const repo of input.repos"| n2
+  n2 -->|"done"| n5
+  n5 --> n6
+  n6 -->|"!ok"| n7
+  n7 --> n8
+  n6 -->|"ok"| n8
+  n8 --> n9
+  n9 -.-> n10
+  n10 --> n11
+  n11 -->|"i #gt;= attempts"| n12
+  n11 -->|"!(i #gt;= attempts)"| n8
+  n9 --> n13
+  n13 --> n14
+  n14 --> n15
+  classDef throw stroke:#c0392b,color:#c0392b
+  class n12 throw
+  classDef opaque fill:#f4f4f4,stroke:#888888,stroke-dasharray:4 3
+  class n14 opaque
+  linkStyle 10 stroke:#c0392b

@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "loops",
+      "file": "loops.ts",
+      "span": {
+        "file": "loops.ts",
+        "line": 3,
+        "column": 22,
+        "endLine": 31,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "loops",
+            "span": {
+              "file": "loops.ts",
+              "line": 5,
+              "column": 3,
+              "endLine": 30,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "loop",
+            "label": "for (const file of input.files)",
+            "span": {
+              "file": "loops.ts",
+              "line": 6,
+              "column": 5,
+              "endLine": 9,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n3",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "loops.ts",
+              "line": 7,
+              "column": 11,
+              "endLine": 7,
+              "endColumn": 31
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "run",
+            "label": "lint:*",
+            "name": {
+              "type": "pattern",
+              "text": "lint:*",
+              "patterns": [
+                "lint:*"
+              ]
+            },
+            "span": {
+              "file": "loops.ts",
+              "line": 8,
+              "column": 13,
+              "endLine": 8,
+              "endColumn": 64
+            }
+          },
+          {
+            "id": "n5",
+            "type": "loop",
+            "label": "while (!green && attempt < input.max)",
+            "span": {
+              "file": "loops.ts",
+              "line": 13,
+              "column": 5,
+              "endLine": 16,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "run",
+            "label": "test",
+            "name": {
+              "type": "literal",
+              "text": "test",
+              "patterns": [
+                "test"
+              ]
+            },
+            "span": {
+              "file": "loops.ts",
+              "line": 15,
+              "column": 21,
+              "endLine": 15,
+              "endColumn": 74
+            }
+          },
+          {
+            "id": "n7",
+            "type": "loop",
+            "label": "for (let i = 0; i < 3; i++)",
+            "span": {
+              "file": "loops.ts",
+              "line": 18,
+              "column": 5,
+              "endLine": 22,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "run",
+            "label": "poll",
+            "name": {
+              "type": "literal",
+              "text": "poll",
+              "patterns": [
+                "poll"
+              ]
+            },
+            "span": {
+              "file": "loops.ts",
+              "line": 19,
+              "column": 26,
+              "endLine": 19,
+              "endColumn": 67
+            }
+          },
+          {
+            "id": "n9",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "loops.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 20,
+              "endColumn": 15
+            }
+          },
+          {
+            "id": "n10",
+            "type": "step",
+            "kind": "sleep",
+            "label": "backoff",
+            "name": {
+              "type": "literal",
+              "text": "backoff",
+              "patterns": [
+                "backoff"
+              ]
+            },
+            "span": {
+              "file": "loops.ts",
+              "line": 21,
+              "column": 13,
+              "endLine": 21,
+              "endColumn": 41
+            }
+          },
+          {
+            "id": "n11",
+            "type": "loop",
+            "label": "do … while (more)",
+            "span": {
+              "file": "loops.ts",
+              "line": 25,
+              "column": 5,
+              "endLine": 27,
+              "endColumn": 20
+            }
+          },
+          {
+            "id": "n12",
+            "type": "step",
+            "kind": "run",
+            "label": "page",
+            "name": {
+              "type": "literal",
+              "text": "page",
+              "patterns": [
+                "page"
+              ]
+            },
+            "span": {
+              "file": "loops.ts",
+              "line": 26,
+              "column": 20,
+              "endLine": 26,
+              "endColumn": 59
+            }
+          },
+          {
+            "id": "n13",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "loops.ts",
+              "line": 29,
+              "column": 5,
+              "endLine": 29,
+              "endColumn": 20
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "loop"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "branch",
+            "label": "!file.endsWith(\".md\")"
+          },
+          {
+            "from": "n4",
+            "to": "n2",
+            "kind": "back",
+            "label": "const file of input.files"
+          },
+          {
+            "from": "n3",
+            "to": "n2",
+            "kind": "back",
+            "label": "file.endsWith(\".md\") (continue)"
+          },
+          {
+            "from": "n2",
+            "to": "n5",
+            "kind": "exit",
+            "label": "done"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "loop"
+          },
+          {
+            "from": "n6",
+            "to": "n5",
+            "kind": "back",
+            "label": "!green && attempt < input.max"
+          },
+          {
+            "from": "n5",
+            "to": "n7",
+            "kind": "exit",
+            "label": "!(!green && attempt < input.max)"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "loop"
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "kind": "branch",
+            "label": "!done"
+          },
+          {
+            "from": "n10",
+            "to": "n7",
+            "kind": "back",
+            "label": "i < 3"
+          },
+          {
+            "from": "n7",
+            "to": "n11",
+            "kind": "exit",
+            "label": "!(i < 3)"
+          },
+          {
+            "from": "n9",
+            "to": "n11",
+            "kind": "exit",
+            "label": "done (break)"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "loop"
+          },
+          {
+            "from": "n12",
+            "to": "n11",
+            "kind": "back",
+            "label": "more"
+          },
+          {
+            "from": "n12",
+            "to": "n13",
+            "kind": "exit",
+            "label": "!more"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 13,
+        "edges": 18,
+        "steps": 5,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

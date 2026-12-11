@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "generate-report",
+      "file": "child-workflow.ts",
+      "span": {
+        "file": "child-workflow.ts",
+        "line": 5,
+        "column": 23,
+        "endLine": 10,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "generate-report",
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 7,
+              "column": 3,
+              "endLine": 9,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "run",
+            "label": "render",
+            "name": {
+              "type": "literal",
+              "text": "render",
+              "patterns": [
+                "render"
+              ]
+            },
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 8,
+              "column": 11,
+              "endLine": 8,
+              "endColumn": 56
+            }
+          },
+          {
+            "id": "n3",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 9,
+              "column": 3,
+              "endLine": 9,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 3,
+        "edges": 2,
+        "steps": 1,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    },
+    {
+      "name": "process-order",
+      "file": "child-workflow.ts",
+      "span": {
+        "file": "child-workflow.ts",
+        "line": 16,
+        "column": 15,
+        "endLine": 26,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "process-order",
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 18,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "runWorkflow",
+            "label": "billing",
+            "name": {
+              "type": "literal",
+              "text": "billing",
+              "patterns": [
+                "billing"
+              ]
+            },
+            "workflow": {
+              "name": "billing",
+              "span": {
+                "file": "child-workflow.ts",
+                "line": 12,
+                "column": 21,
+                "endLine": 14,
+                "endColumn": 3
+              }
+            },
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 19,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 68
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "runWorkflow",
+            "label": "report-step",
+            "name": {
+              "type": "literal",
+              "text": "report-step",
+              "patterns": [
+                "report-step"
+              ]
+            },
+            "workflow": {
+              "name": "generate-report",
+              "span": {
+                "file": "child-workflow.ts",
+                "line": 5,
+                "column": 23,
+                "endLine": 10,
+                "endColumn": 2
+              }
+            },
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 23,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "runWorkflow",
+            "label": "external-audit",
+            "name": {
+              "type": "literal",
+              "text": "external-audit",
+              "patterns": [
+                "external-audit"
+              ]
+            },
+            "workflow": {
+              "name": "external-audit",
+              "span": {
+                "file": "child-workflow.ts",
+                "line": 24,
+                "column": 28,
+                "endLine": 24,
+                "endColumn": 54
+              }
+            },
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 24,
+              "column": 11,
+              "endLine": 24,
+              "endColumn": 55
+            }
+          },
+          {
+            "id": "n5",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "child-workflow.ts",
+              "line": 25,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 5,
+        "edges": 4,
+        "steps": 3,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

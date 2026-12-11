@@ -1,0 +1,26 @@
+digraph "workflows" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  subgraph "cluster_w0_workflow" {
+    label="generate-report";
+    "w0_n1" [label="generate-report", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w0_n2" [label="render\n«run»", shape=box, style="rounded"];
+    "w0_n3" [label="end", shape=doublecircle];
+  }
+  subgraph "cluster_w1_workflow" {
+    label="process-order";
+    "w1_n1" [label="process-order", shape=oval, style="filled", fillcolor="#eeeeee"];
+    "w1_n2" [label="billing\n«runWorkflow»", shape=box3d];
+    "w1_n3" [label="report-step\n«runWorkflow»\n→ generate-report", shape=box3d];
+    "w1_n4" [label="external-audit\n«runWorkflow»", shape=box3d];
+    "w1_n5" [label="end", shape=doublecircle];
+  }
+  "w0_n1" -> "w0_n2";
+  "w0_n2" -> "w0_n3";
+  "w1_n1" -> "w1_n2";
+  "w1_n2" -> "w1_n3";
+  "w1_n3" -> "w1_n4";
+  "w1_n4" -> "w1_n5";
+  "w1_n3" -> "w0_n1" [style=dashed, color="#888888", label="runs"];
+}

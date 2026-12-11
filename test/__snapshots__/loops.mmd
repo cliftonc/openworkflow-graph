@@ -1,0 +1,32 @@
+flowchart TD
+  n1(["loops"])
+  n2{{"for (const file of input.files)"}}
+  n3{"if"}
+  n4("lint:*<br/>«run»")
+  n5{{"while (!green && attempt #lt; input.max)"}}
+  n6("test<br/>«run»")
+  n7{{"for (let i = 0; i #lt; 3; i++)"}}
+  n8("poll<br/>«run»")
+  n9{"if"}
+  n10[/"backoff<br/>«sleep»"\]
+  n11{{"do … while (more)"}}
+  n12("page<br/>«run»")
+  n13((("return")))
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"!file.endsWith(#quot;.md#quot;)"| n4
+  n4 -->|"const file of input.files"| n2
+  n3 -->|"file.endsWith(#quot;.md#quot;) (continue)"| n2
+  n2 -->|"done"| n5
+  n5 --> n6
+  n6 -->|"!green && attempt #lt; input.max"| n5
+  n5 -->|"!(!green && attempt #lt; input.max)"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|"!done"| n10
+  n10 -->|"i #lt; 3"| n7
+  n7 -->|"!(i #lt; 3)"| n11
+  n9 -->|"done (break)"| n11
+  n11 --> n12
+  n12 -->|"more"| n11
+  n12 -->|"!more"| n13

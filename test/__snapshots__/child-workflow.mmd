@@ -1,0 +1,20 @@
+flowchart TD
+  subgraph w0_workflow ["generate-report"]
+    w0_n1(["generate-report"])
+    w0_n2("render<br/>«run»")
+    w0_n3((("end")))
+  end
+  subgraph w1_workflow ["process-order"]
+    w1_n1(["process-order"])
+    w1_n2[["billing<br/>«runWorkflow»"]]
+    w1_n3[["report-step<br/>«runWorkflow»<br/>→ generate-report"]]
+    w1_n4[["external-audit<br/>«runWorkflow»"]]
+    w1_n5((("end")))
+  end
+  w0_n1 --> w0_n2
+  w0_n2 --> w0_n3
+  w1_n1 --> w1_n2
+  w1_n2 --> w1_n3
+  w1_n3 --> w1_n4
+  w1_n4 --> w1_n5
+  w1_n3 -.->|"runs"| w0_n1

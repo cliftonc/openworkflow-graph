@@ -1,0 +1,36 @@
+digraph "loops" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="loops", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="for (const file of input.files)", shape=hexagon];
+  "n3" [label="if", shape=diamond];
+  "n4" [label="lint:*\n«run»", shape=box, style="rounded"];
+  "n5" [label="while (!green && attempt < input.max)", shape=hexagon];
+  "n6" [label="test\n«run»", shape=box, style="rounded"];
+  "n7" [label="for (let i = 0; i < 3; i++)", shape=hexagon];
+  "n8" [label="poll\n«run»", shape=box, style="rounded"];
+  "n9" [label="if", shape=diamond];
+  "n10" [label="backoff\n«sleep»", shape=box, style="rounded,dashed"];
+  "n11" [label="do … while (more)", shape=hexagon];
+  "n12" [label="page\n«run»", shape=box, style="rounded"];
+  "n13" [label="return", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4" [label="!file.endsWith(\".md\")"];
+  "n4" -> "n2" [label="const file of input.files", style=bold];
+  "n3" -> "n2" [label="file.endsWith(\".md\") (continue)", style=bold];
+  "n2" -> "n5" [label="done"];
+  "n5" -> "n6";
+  "n6" -> "n5" [label="!green && attempt < input.max", style=bold];
+  "n5" -> "n7" [label="!(!green && attempt < input.max)"];
+  "n7" -> "n8";
+  "n8" -> "n9";
+  "n9" -> "n10" [label="!done"];
+  "n10" -> "n7" [label="i < 3", style=bold];
+  "n7" -> "n11" [label="!(i < 3)"];
+  "n9" -> "n11" [label="done (break)"];
+  "n11" -> "n12";
+  "n12" -> "n11" [label="more", style=bold];
+  "n12" -> "n13" [label="!more"];
+}

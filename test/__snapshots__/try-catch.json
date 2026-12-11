@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "try-catch",
+      "file": "try-catch.ts",
+      "span": {
+        "file": "try-catch.ts",
+        "line": 3,
+        "column": 25,
+        "endLine": 26,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "try-catch",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 5,
+              "column": 3,
+              "endLine": 25,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "run",
+            "label": "charge",
+            "name": {
+              "type": "literal",
+              "text": "charge",
+              "patterns": [
+                "charge"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 7,
+              "column": 13,
+              "endLine": 7,
+              "endColumn": 62
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "reserve",
+            "name": {
+              "type": "literal",
+              "text": "reserve",
+              "patterns": [
+                "reserve"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 8,
+              "column": 27,
+              "endLine": 8,
+              "endColumn": 65
+            }
+          },
+          {
+            "id": "n4",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 9,
+              "column": 11,
+              "endLine": 9,
+              "endColumn": 22
+            }
+          },
+          {
+            "id": "n5",
+            "type": "catch",
+            "label": "catch (error)",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 12,
+              "column": 7,
+              "endLine": 15,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "run",
+            "label": "refund",
+            "name": {
+              "type": "literal",
+              "text": "refund",
+              "patterns": [
+                "refund"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 13,
+              "column": 13,
+              "endLine": 13,
+              "endColumn": 62
+            }
+          },
+          {
+            "id": "n7",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 14,
+              "column": 7,
+              "endLine": 14,
+              "endColumn": 25
+            }
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "run",
+            "label": "release-lock",
+            "name": {
+              "type": "literal",
+              "text": "release-lock",
+              "patterns": [
+                "release-lock"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 16,
+              "column": 13,
+              "endLine": 16,
+              "endColumn": 64
+            }
+          },
+          {
+            "id": "n9",
+            "type": "step",
+            "kind": "run",
+            "label": "ship",
+            "name": {
+              "type": "literal",
+              "text": "ship",
+              "patterns": [
+                "ship"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 20,
+              "column": 13,
+              "endLine": 20,
+              "endColumn": 56
+            }
+          },
+          {
+            "id": "n10",
+            "type": "finally",
+            "label": "finally",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 21,
+              "column": 15,
+              "endLine": 23,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n11",
+            "type": "step",
+            "kind": "run",
+            "label": "audit",
+            "name": {
+              "type": "literal",
+              "text": "audit",
+              "patterns": [
+                "audit"
+              ]
+            },
+            "span": {
+              "file": "try-catch.ts",
+              "line": 22,
+              "column": 13,
+              "endLine": 22,
+              "endColumn": 57
+            }
+          },
+          {
+            "id": "n12",
+            "type": "throw",
+            "label": "rethrow",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 21,
+              "column": 15,
+              "endLine": 23,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n13",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "try-catch.ts",
+              "line": 24,
+              "column": 5,
+              "endLine": 24,
+              "endColumn": 22
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n5",
+            "kind": "error"
+          },
+          {
+            "from": "n3",
+            "to": "n5",
+            "kind": "error"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "error",
+            "label": "stock === 0 (throw)"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n8",
+            "kind": "branch",
+            "label": "!(stock === 0)"
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "kind": "error"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "error",
+            "label": "rethrow"
+          },
+          {
+            "from": "n11",
+            "to": "n13",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 13,
+        "edges": 15,
+        "steps": 6,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

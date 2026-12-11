@@ -1,0 +1,18 @@
+digraph "welcome" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="welcome", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="fetch-user\n«run»", shape=box, style="rounded"];
+  "n3" [label="send-email\n«run»", shape=box, style="rounded"];
+  "n4" [label="cool-off\n«sleep»", shape=box, style="rounded,dashed"];
+  "n5" [label="user-welcomed\n«sendSignal»", shape=cds];
+  "n6" [label="await-reply\n«waitForSignal»", shape=invhouse];
+  "n7" [label="return", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n4" -> "n5";
+  "n5" -> "n6";
+  "n6" -> "n7";
+}

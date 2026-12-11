@@ -1,0 +1,20 @@
+digraph "opaque" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="opaque", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="before\n«run»", shape=box, style="rounded"];
+  "n3" [label="runPlugin(step)\n«opaque»", shape=note, style="dashed", color="#888888"];
+  "n4" [label="schedule(() => step.run({ name: \"scheduled\" }, () => undefi…\n«opaque»", shape=note, style="dashed", color="#888888"];
+  "n5" [label="first\n«run»", shape=box, style="rounded"];
+  "n6" [label="step .run({ name: \"first\" }, () => 1) .then(() => step.run(…\n«opaque»", shape=note, style="dashed", color="#888888"];
+  "n7" [label="after\n«run»", shape=box, style="rounded"];
+  "n8" [label="end", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n4" -> "n5";
+  "n5" -> "n6";
+  "n6" -> "n7";
+  "n7" -> "n8";
+}

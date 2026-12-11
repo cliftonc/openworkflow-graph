@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "hosted",
+      "file": "tagged-host.ts",
+      "span": {
+        "file": "tagged-host.ts",
+        "line": 21,
+        "column": 23,
+        "endLine": 32,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "hosted",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 23,
+              "column": 3,
+              "endLine": 31,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "agent",
+            "label": "plan",
+            "name": {
+              "type": "literal",
+              "text": "plan",
+              "patterns": [
+                "plan"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 26,
+              "column": 24,
+              "endLine": 26,
+              "endColumn": 73
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "approval",
+            "label": "plan-approval",
+            "name": {
+              "type": "literal",
+              "text": "plan-approval",
+              "patterns": [
+                "plan-approval"
+              ]
+            },
+            "callee": "ctx.approval",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 27,
+              "column": 15,
+              "endLine": 27,
+              "endColumn": 69
+            }
+          },
+          {
+            "id": "n4",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 27,
+              "column": 9,
+              "endLine": 27,
+              "endColumn": 69
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "bash",
+            "label": "build:*",
+            "name": {
+              "type": "pattern",
+              "text": "build:*",
+              "patterns": [
+                "build:*"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 28,
+              "column": 13,
+              "endLine": 28,
+              "endColumn": 70
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "agent",
+            "label": "implement",
+            "name": {
+              "type": "literal",
+              "text": "implement",
+              "patterns": [
+                "implement"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 29,
+              "column": 13,
+              "endLine": 29,
+              "endColumn": 41
+            }
+          },
+          {
+            "id": "n7",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 31,
+              "column": 3,
+              "endLine": 31,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "branch",
+            "label": "await ctx.approval({ gate: \"plan-approval\", message: plan })"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n7",
+            "kind": "branch",
+            "label": "!(await ctx.approval({ gate: \"plan-approval\", message: plan }))"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 7,
+        "edges": 7,
+        "steps": 4,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    },
+    {
+      "name": "host-defined",
+      "version": "4",
+      "file": "tagged-host.ts",
+      "span": {
+        "file": "tagged-host.ts",
+        "line": 44,
+        "column": 28,
+        "endLine": 53,
+        "endColumn": 3
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "host-defined",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 47,
+              "column": 3,
+              "endLine": 52,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "agent",
+            "label": "plan",
+            "name": {
+              "type": "literal",
+              "text": "plan",
+              "patterns": [
+                "plan"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 48,
+              "column": 24,
+              "endLine": 48,
+              "endColumn": 51
+            }
+          },
+          {
+            "id": "n3",
+            "type": "loop",
+            "label": "for (let i = 0; i < 3; i++)",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 49,
+              "column": 5,
+              "endLine": 51,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "bash",
+            "label": "fix:*",
+            "name": {
+              "type": "pattern",
+              "text": "fix:*",
+              "patterns": [
+                "fix:*"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 50,
+              "column": 13,
+              "endLine": 50,
+              "endColumn": 47
+            }
+          },
+          {
+            "id": "n5",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "tagged-host.ts",
+              "line": 52,
+              "column": 3,
+              "endLine": 52,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "loop"
+          },
+          {
+            "from": "n4",
+            "to": "n3",
+            "kind": "back",
+            "label": "i < 3"
+          },
+          {
+            "from": "n3",
+            "to": "n5",
+            "kind": "exit",
+            "label": "!(i < 3)"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 5,
+        "edges": 5,
+        "steps": 2,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

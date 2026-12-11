@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "ternary",
+      "file": "ternary.ts",
+      "span": {
+        "file": "ternary.ts",
+        "line": 3,
+        "column": 24,
+        "endLine": 12,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "ternary",
+            "span": {
+              "file": "ternary.ts",
+              "line": 5,
+              "column": 3,
+              "endLine": 11,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "branch",
+            "label": "?:",
+            "span": {
+              "file": "ternary.ts",
+              "line": 6,
+              "column": 20,
+              "endLine": 8,
+              "endColumn": 63
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "save-draft",
+            "name": {
+              "type": "literal",
+              "text": "save-draft",
+              "patterns": [
+                "save-draft"
+              ]
+            },
+            "span": {
+              "file": "ternary.ts",
+              "line": 7,
+              "column": 15,
+              "endLine": 7,
+              "endColumn": 62
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "run",
+            "label": "publish",
+            "name": {
+              "type": "literal",
+              "text": "publish",
+              "patterns": [
+                "publish"
+              ]
+            },
+            "span": {
+              "file": "ternary.ts",
+              "line": 8,
+              "column": 15,
+              "endLine": 8,
+              "endColumn": 63
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "run",
+            "label": "notify",
+            "name": {
+              "type": "literal",
+              "text": "notify",
+              "patterns": [
+                "notify"
+              ]
+            },
+            "span": {
+              "file": "ternary.ts",
+              "line": 9,
+              "column": 11,
+              "endLine": 9,
+              "endColumn": 56
+            }
+          },
+          {
+            "id": "n6",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "ternary.ts",
+              "line": 10,
+              "column": 5,
+              "endLine": 10,
+              "endColumn": 19
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "branch",
+            "label": "input.draft"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "kind": "branch",
+            "label": "!input.draft"
+          },
+          {
+            "from": "n3",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 6,
+        "edges": 6,
+        "steps": 3,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

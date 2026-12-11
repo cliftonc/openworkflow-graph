@@ -1,0 +1,23 @@
+digraph "short-circuit" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="short-circuit", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="&&", shape=diamond];
+  "n3" [label="notify\n«run»", shape=box, style="rounded"];
+  "n4" [label="||", shape=diamond];
+  "n5" [label="check\n«run»", shape=box, style="rounded"];
+  "n6" [label="??", shape=diamond];
+  "n7" [label="compute\n«run»", shape=box, style="rounded"];
+  "n8" [label="return", shape=doublecircle];
+  "n1" -> "n2";
+  "n2" -> "n3" [label="input.notify"];
+  "n3" -> "n4";
+  "n2" -> "n4" [label="!input.notify"];
+  "n4" -> "n5" [label="!(input.cached !== undefined)"];
+  "n5" -> "n6";
+  "n4" -> "n6" [label="input.cached !== undefined"];
+  "n6" -> "n7" [label="input.cached == null"];
+  "n7" -> "n8";
+  "n6" -> "n8" [label="input.cached != null"];
+}

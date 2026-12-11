@@ -1,0 +1,44 @@
+flowchart TD
+  subgraph w0_workflow ["charge-card"]
+    w0_n1(["charge-card"])
+    w0_n2("charge<br/>«run»")
+    w0_n3((("return")))
+  end
+  subgraph w1_workflow ["fulfil-order (v3)"]
+    w1_n1(["fulfil-order"])
+    w1_n2[["charge-card<br/>«runWorkflow»"]]
+    w1_n3{"if"}
+    w1_n4((("return")))
+    w1_n5[/"Promise.all"/]
+    w1_n6("reserve:*<br/>«run»")
+    w1_n7[/"join"/]
+    w1_n8("ship<br/>«run»")
+    w1_n9[\"catch"/]
+    w1_n10>"shipping-failed<br/>«sendSignal»"]
+    w1_n11["throw new Error(#quot;shipping failed#quot;)"]
+    w1_n12{"if"}
+    w1_n13[/"wait-for-review-window<br/>«sleep»"\]
+    w1_n14[\"delivered<br/>«waitForSignal»"\]
+    w1_n15((("return")))
+  end
+  w0_n1 --> w0_n2
+  w0_n2 --> w0_n3
+  w1_n1 --> w1_n2
+  w1_n2 --> w1_n3
+  w1_n3 -->|"!paid"| w1_n4
+  w1_n3 -->|"paid"| w1_n5
+  w1_n5 -->|"each item of input.items"| w1_n6
+  w1_n6 --> w1_n7
+  w1_n7 --> w1_n8
+  w1_n8 -.-> w1_n9
+  w1_n9 --> w1_n10
+  w1_n10 --> w1_n11
+  w1_n8 --> w1_n12
+  w1_n12 -->|"!input.express"| w1_n13
+  w1_n13 --> w1_n14
+  w1_n12 -->|"input.express"| w1_n14
+  w1_n14 --> w1_n15
+  w1_n2 -.->|"runs"| w0_n1
+  classDef throw stroke:#c0392b,color:#c0392b
+  class w1_n11 throw
+  linkStyle 9 stroke:#c0392b

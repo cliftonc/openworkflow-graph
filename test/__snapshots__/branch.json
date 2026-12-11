@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "triage",
+      "file": "branch.ts",
+      "span": {
+        "file": "branch.ts",
+        "line": 5,
+        "column": 23,
+        "endLine": 32,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "triage",
+            "span": {
+              "file": "branch.ts",
+              "line": 7,
+              "column": 3,
+              "endLine": 31,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "branch.ts",
+              "line": 8,
+              "column": 9,
+              "endLine": 8,
+              "endColumn": 21
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "run",
+            "label": "page-oncall",
+            "name": {
+              "type": "literal",
+              "text": "page-oncall",
+              "patterns": [
+                "page-oncall"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 9,
+              "column": 13,
+              "endLine": 9,
+              "endColumn": 63
+            }
+          },
+          {
+            "id": "n4",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "branch.ts",
+              "line": 10,
+              "column": 16,
+              "endLine": 10,
+              "endColumn": 40
+            }
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "run",
+            "label": "summarise",
+            "name": {
+              "type": "literal",
+              "text": "summarise",
+              "patterns": [
+                "summarise"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 11,
+              "column": 13,
+              "endLine": 11,
+              "endColumn": 61
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "run",
+            "label": "queue",
+            "name": {
+              "type": "literal",
+              "text": "queue",
+              "patterns": [
+                "queue"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 13,
+              "column": 13,
+              "endLine": 13,
+              "endColumn": 57
+            }
+          },
+          {
+            "id": "n7",
+            "type": "branch",
+            "label": "switch (classify(input.text))",
+            "span": {
+              "file": "branch.ts",
+              "line": 21,
+              "column": 13,
+              "endLine": 21,
+              "endColumn": 33
+            }
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "run",
+            "label": "label-bug",
+            "name": {
+              "type": "literal",
+              "text": "label-bug",
+              "patterns": [
+                "label-bug"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 23,
+              "column": 15,
+              "endLine": 23,
+              "endColumn": 63
+            }
+          },
+          {
+            "id": "n9",
+            "type": "step",
+            "kind": "run",
+            "label": "label-feature",
+            "name": {
+              "type": "literal",
+              "text": "label-feature",
+              "patterns": [
+                "label-feature"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 26,
+              "column": 15,
+              "endLine": 26,
+              "endColumn": 67
+            }
+          },
+          {
+            "id": "n10",
+            "type": "step",
+            "kind": "run",
+            "label": "label-question",
+            "name": {
+              "type": "literal",
+              "text": "label-question",
+              "patterns": [
+                "label-question"
+              ]
+            },
+            "span": {
+              "file": "branch.ts",
+              "line": 29,
+              "column": 15,
+              "endLine": 29,
+              "endColumn": 68
+            }
+          },
+          {
+            "id": "n11",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "branch.ts",
+              "line": 31,
+              "column": 3,
+              "endLine": 31,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "branch",
+            "label": "input.urgent"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "kind": "branch",
+            "label": "!input.urgent"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "branch",
+            "label": "input.text.length > 1000"
+          },
+          {
+            "from": "n4",
+            "to": "n6",
+            "kind": "branch",
+            "label": "!(input.text.length > 1000)"
+          },
+          {
+            "from": "n3",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "branch",
+            "label": "classify(input.text) === \"bug\""
+          },
+          {
+            "from": "n7",
+            "to": "n9",
+            "kind": "branch",
+            "label": "classify(input.text) === \"feature\""
+          },
+          {
+            "from": "n7",
+            "to": "n10",
+            "kind": "branch",
+            "label": "default"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n8",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n11",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 11,
+        "edges": 14,
+        "steps": 6,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

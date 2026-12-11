@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "early-exit",
+      "file": "early-exit.ts",
+      "span": {
+        "file": "early-exit.ts",
+        "line": 3,
+        "column": 26,
+        "endLine": 16,
+        "endColumn": 3
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "early-exit",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 6,
+              "column": 27,
+              "endLine": 16,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "n2",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 7,
+              "column": 7,
+              "endLine": 7,
+              "endColumn": 16
+            }
+          },
+          {
+            "id": "n3",
+            "type": "throw",
+            "label": "throw new Error(\"id is required\")",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 8,
+              "column": 5,
+              "endLine": 8,
+              "endColumn": 39
+            }
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "run",
+            "label": "lookup",
+            "name": {
+              "type": "literal",
+              "text": "lookup",
+              "patterns": [
+                "lookup"
+              ]
+            },
+            "span": {
+              "file": "early-exit.ts",
+              "line": 10,
+              "column": 24,
+              "endLine": 10,
+              "endColumn": 64
+            }
+          },
+          {
+            "id": "n5",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 11,
+              "column": 7,
+              "endLine": 11,
+              "endColumn": 30
+            }
+          },
+          {
+            "id": "n6",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 12,
+              "column": 5,
+              "endLine": 12,
+              "endColumn": 22
+            }
+          },
+          {
+            "id": "n7",
+            "type": "step",
+            "kind": "run",
+            "label": "apply",
+            "name": {
+              "type": "literal",
+              "text": "apply",
+              "patterns": [
+                "apply"
+              ]
+            },
+            "span": {
+              "file": "early-exit.ts",
+              "line": 14,
+              "column": 9,
+              "endLine": 14,
+              "endColumn": 53
+            }
+          },
+          {
+            "id": "n8",
+            "type": "return",
+            "label": "return",
+            "span": {
+              "file": "early-exit.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 15,
+              "endColumn": 20
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "branch",
+            "label": "!input.id"
+          },
+          {
+            "from": "n2",
+            "to": "n4",
+            "kind": "branch",
+            "label": "input.id"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "branch",
+            "label": "!exists && !input.force"
+          },
+          {
+            "from": "n5",
+            "to": "n7",
+            "kind": "branch",
+            "label": "!(!exists && !input.force)"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": []
+      },
+      "stats": {
+        "nodes": 8,
+        "edges": 7,
+        "steps": 2,
+        "opaque": 0,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}
