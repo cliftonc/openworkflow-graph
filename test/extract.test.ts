@@ -38,6 +38,7 @@ describe("extract", () => {
       "opaque",
       "declared-helpers",
       "bound-names",
+      "host-tags",
       "charge-card",
       "fulfil-order",
     ]);
@@ -254,6 +255,47 @@ describe("extract", () => {
       "agent:releases/loud",
     ]);
     expect(workflow("bound-names").stats.opaqueNames).toBe(1);
+  });
+
+  it("applies recorded templates, follows fn= callbacks and host fan-out", () => {
+    const w = workflow("host-tags");
+    expect(steps(w)).toEqual([
+      "phase:setup",
+      "bash:install",
+      "bash:build",
+      "agent:scan:*",
+      "notify:notify:security",
+      "notify:notify:done",
+      "checkpoint:checkpoint",
+      "retry:flaky",
+    ]);
+    const byId = new Map(w.graph.nodes.map((n) => [n.id, n]));
+    const subgraphOf = (name: string) =>
+      w.graph.nodes.find((n) => n.name?.text === name)?.subgraph;
+    expect(
+      w.graph.subgraphs.map((s) => [s.label, s.id === subgraphOf("install")]),
+    ).toEqual([
+      ["setup callback", true],
+      ["each file", false],
+    ]);
+    expect(subgraphOf("scan:*")).toBe("s2");
+    // the phase step comes first, then its callback's steps
+    expect(edge(w, "setup", "install")).toHaveLength(1);
+    // one fork and join for the callback with steps; none for the plain one
+    const fork = w.graph.nodes.filter((n) => n.type === "fork");
+    expect(fork.map((n) => n.label)).toEqual(["ctx.parallel"]);
+    expect(
+      w.graph.edges
+        .filter((e) => e.kind === "fork")
+        .map((e) => [byId.get(e.to)?.name?.text, e.label]),
+    ).toEqual([["scan:*", "each file of input.files"]]);
+    expect(
+      w.graph.edges.filter((e) => e.kind === "join").map((e) => e.label),
+    ).toEqual([undefined, '!(verdict === "bad")']);
+    // a callback the tag doesn't follow is kept, with a hint
+    expect(w.graph.nodes.find((n) => n.type === "opaque")?.reason).toBe(
+      "callback with steps passed to ctx.retry; add fn=<argIndex> to its @openworkflow-step tag to follow it",
+    );
   });
 
   it("keeps a host context passed to a body-less helper as opaque", () => {

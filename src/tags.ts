@@ -4,7 +4,8 @@ import { Node } from "ts-morph";
 export const STEP_TAG = "openworkflow-step";
 
 /**
- * A parsed `@openworkflow-step kind=<kind> name=<argIndex>[.<property>…]`.
+ * A parsed `@openworkflow-step kind=<kind> name=<argIndex>[.<property>…]
+ * recorded=<template> fn=<argIndex>`.
  */
 export interface StepTag {
   kind: string;
@@ -12,9 +13,42 @@ export interface StepTag {
   nameArgument?: number;
   /** Property path into that argument, e.g. `["name"]` for `name=0.name`. */
   namePath: string[];
+  /**
+   * The name the host records, with `{name}` standing for the name argument:
+   * `recorded="notify:{name}"`. Without it the name is recorded as written.
+   */
+  recorded?: string;
+  /**
+   * Index of a callback argument whose body runs inside the step, e.g.
+   * `fn=1` for `ctx.phase(name, async () => …)`. Its steps are drawn nested.
+   */
+  callbackArgument?: number;
 }
 
-const TAG_PATTERN = new RegExp(String.raw`@${STEP_TAG}\b([^\n@]*)`);
+/** `key=value` pairs; a value may be quoted with `"` or `'`. */
+function tagOptions(body: string): Map<string, string> {
+  const options = new Map<string, string>();
+  const text = body.replaceAll(/\*\/.*$/g, "");
+  for (const match of text.matchAll(
+    /([\w-]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g,
+  )) {
+    const [, key, double, single, bare] = match;
+    const value = double ?? single ?? bare;
+    if (key && value !== undefined) {
+      options.set(key, value);
+    }
+  }
+  return options;
+}
+
+function argumentIndex(value: string | undefined): number | undefined {
+  if (value === undefined || !/^\d+$/.test(value)) {
+    return undefined;
+  }
+  return Number(value);
+}
+
+const TAG_PATTERN = new RegExp(String.raw`@${STEP_TAG}(?![\w-])([^\n@]*)`);
 
 /** Parse the tag out of a comment, or return `undefined` if it isn't there. */
 export function parseStepTag(comment: string): StepTag | undefined {
@@ -23,21 +57,59 @@ export function parseStepTag(comment: string): StepTag | undefined {
     return undefined;
   }
   const tag: StepTag = { kind: "step", namePath: [] };
-  const body = (match[1] ?? "").replaceAll(/\*\/.*$/g, "");
-  for (const token of body.trim().split(/\s+/)) {
-    const [key, value] = token.split("=", 2);
-    if (key === "kind" && value) {
-      tag.kind = value;
-    } else if (key === "name" && value) {
-      const [index, ...path] = value.split(".");
-      const parsed = Number(index);
-      if (Number.isInteger(parsed) && parsed >= 0) {
-        tag.nameArgument = parsed;
-        tag.namePath = path;
-      }
+  const options = tagOptions(match[1] ?? "");
+  const kind = options.get("kind");
+  if (kind) {
+    tag.kind = kind;
+  }
+  const name = options.get("name");
+  if (name) {
+    const [index, ...path] = name.split(".");
+    const parsed = argumentIndex(index);
+    if (parsed !== undefined) {
+      tag.nameArgument = parsed;
+      tag.namePath = path;
     }
   }
+  const recorded = options.get("recorded");
+  if (recorded) {
+    tag.recorded = recorded;
+  }
+  const fn = argumentIndex(options.get("fn"));
+  if (fn !== undefined) {
+    tag.callbackArgument = fn;
+  }
   return tag;
+}
+
+/** The JSDoc tag that marks a host function as a parallel fan-out. */
+export const PARALLEL_TAG = "openworkflow-parallel";
+
+/**
+ * A parsed `@openworkflow-parallel items=<argIndex> fn=<argIndex>`: a host
+ * helper that runs the callback once per item, concurrently, like
+ * `ctx.parallel(items, { max }, async (item) => …)` (`items=0 fn=2`).
+ * Defaults: `items=0 fn=1`.
+ */
+export interface ParallelTag {
+  itemsArgument: number;
+  callbackArgument: number;
+}
+
+const PARALLEL_TAG_PATTERN = new RegExp(
+  String.raw`@${PARALLEL_TAG}(?![\w-])([^\n@]*)`,
+);
+
+export function parseParallelTag(comment: string): ParallelTag | undefined {
+  const match = PARALLEL_TAG_PATTERN.exec(comment);
+  if (!match) {
+    return undefined;
+  }
+  const options = tagOptions(match[1] ?? "");
+  return {
+    itemsArgument: argumentIndex(options.get("items")) ?? 0,
+    callbackArgument: argumentIndex(options.get("fn")) ?? 1,
+  };
 }
 
 /** The JSDoc tag that marks a host function as a workflow definition. */
@@ -79,19 +151,7 @@ export function parseWorkflowTag(comment: string): WorkflowTag | undefined {
 
 /** The workflow tag on any declaration of the symbol a callee refers to. */
 export function findWorkflowTag(callee: Node): WorkflowTag | undefined {
-  let symbol = callee.getSymbol();
-  if (symbol?.isAlias()) {
-    symbol = symbol.getAliasedSymbol() ?? symbol;
-  }
-  for (const declaration of symbol?.getDeclarations() ?? []) {
-    for (const comment of commentsOf(declaration)) {
-      const tag = parseWorkflowTag(comment);
-      if (tag) {
-        return tag;
-      }
-    }
-  }
-  return undefined;
+  return findTag(callee, parseWorkflowTag);
 }
 
 /** The comments that document a declaration. */
@@ -120,17 +180,32 @@ export function findStepTagOnDeclaration(
   return undefined;
 }
 
-/** The step tag on any declaration of the symbol a callee refers to. */
-export function findStepTag(callee: Node): StepTag | undefined {
+/** The first tag `parse` finds on any declaration of a callee's symbol. */
+function findTag<T>(
+  callee: Node,
+  parse: (comment: string) => T | undefined,
+): T | undefined {
   let symbol = callee.getSymbol();
   if (symbol?.isAlias()) {
     symbol = symbol.getAliasedSymbol() ?? symbol;
   }
   for (const declaration of symbol?.getDeclarations() ?? []) {
-    const tag = findStepTagOnDeclaration(declaration);
-    if (tag) {
-      return tag;
+    for (const comment of commentsOf(declaration)) {
+      const tag = parse(comment);
+      if (tag) {
+        return tag;
+      }
     }
   }
   return undefined;
+}
+
+/** The step tag on any declaration of the symbol a callee refers to. */
+export function findStepTag(callee: Node): StepTag | undefined {
+  return findTag(callee, parseStepTag);
+}
+
+/** The parallel tag on any declaration of the symbol a callee refers to. */
+export function findParallelTag(callee: Node): ParallelTag | undefined {
+  return findTag(callee, parseParallelTag);
 }

@@ -1,0 +1,43 @@
+digraph "host-tags" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="host-tags", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n2" [label="setup\n«phase»", shape=box, style="rounded,bold"];
+  "n5" [label="ctx.parallel", shape=parallelogram];
+  "n9" [label="join", shape=parallelogram];
+  "n10" [label="notify:done\n«notify»", shape=box, style="rounded,bold"];
+  "n11" [label="checkpoint\n«checkpoint»", shape=box, style="rounded,bold"];
+  "n12" [label="flaky\n«retry»", shape=box, style="rounded,bold"];
+  "n13" [label="async () => { await ctx.bash(\"flaky\", \"npm test\"); }\n«opaque»", shape=note, style="dashed", color="#888888"];
+  "n14" [label="end", shape=doublecircle];
+  subgraph "cluster_s1" {
+    label="setup callback";
+    style="rounded,dashed";
+    color="#888888";
+    "n3" [label="install\n«bash»", shape=box, style="rounded,bold"];
+    "n4" [label="build\n«bash»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s2" {
+    label="each file";
+    style="rounded,dashed";
+    color="#888888";
+    "n6" [label="scan:*\n«agent»", shape=box, style="rounded,bold"];
+    "n7" [label="if", shape=diamond];
+    "n8" [label="notify:security\n«notify»", shape=box, style="rounded,bold"];
+  }
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n4" -> "n5";
+  "n5" -> "n6" [label="each file of input.files"];
+  "n6" -> "n7";
+  "n7" -> "n8" [label="verdict === \"bad\""];
+  "n8" -> "n9";
+  "n7" -> "n9" [label="!(verdict === \"bad\")"];
+  "n9" -> "n10";
+  "n10" -> "n11";
+  "n11" -> "n12";
+  "n12" -> "n13";
+  "n13" -> "n14";
+}

@@ -26,6 +26,7 @@ export const FIXTURES = [
   "opaque",
   "declared-helpers",
   "bound-names",
+  "host-tags",
   "example",
 ] as const;
 

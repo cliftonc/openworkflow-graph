@@ -243,14 +243,55 @@ interface AgentContext {
 
   /** @openworkflow-step kind=bash name=0 */
   bash: (name: string, command: string) => Promise<number>;
+
+  /** @openworkflow-step kind=notify name=0 recorded="notify:{name}" */
+  notify(channel: string, text: string): Promise<void>;
+
+  /** @openworkflow-step kind=phase name=0 fn=1 */
+  phase<T>(name: string, body: () => Promise<T>): Promise<T>;
 }
 ```
+
+Options are `key=value` pairs. Quote a value with `"` or `'` if it has
+spaces. Argument indexes count from 0.
 
 - `kind` is the node's kind. It can be any word, and renderers draw unknown
   kinds as host steps.
 - `name` gives the argument that holds the step name: `name=0` for the first
   argument, or `name=0.gate` for the `gate` property of an object argument.
   Without `name`, the step name is opaque.
+- `recorded` is the name the host actually records, when it isn't the name
+  argument as written. `{name}` stands for the name argument:
+  `recorded="notify:{name}"` turns `ctx.notify("ops", …)` into the step
+  `notify:ops`. Without `{name}` it is a fixed name (`recorded=checkpoint`).
+  The node's name, and so what [`matchSteps`](#showing-a-run) matches, is the
+  recorded form. An opaque name argument becomes `*`, so
+  `recorded="notify:{name}"` still matches `notify:…` names.
+- `fn` gives a callback argument whose body runs inside the step, for
+  wrappers like `ctx.phase(name, async () => …)` (`fn=1`). The step node comes
+  first, then the callback's steps in a nested subgraph. A tagged step that is
+  passed a callback with steps but has no `fn` gets an opaque node that says
+  so, instead of losing those steps.
+
+Host helpers that run a callback once per item, concurrently, get their own
+tag, `@openworkflow-parallel`, with `items` (default `0`) and `fn` (default
+`1`):
+
+```ts
+interface AgentContext {
+  /** @openworkflow-parallel items=0 fn=2 */
+  parallel<T, R>(
+    items: readonly T[],
+    options: { max: number },
+    fn: (item: T) => Promise<R>,
+  ): Promise<R[]>;
+}
+```
+
+`ctx.parallel(files, { max: 3 }, async (file) => …)` is drawn like
+`Promise.all(files.map(…))`: a `fork` node, the callback once in an
+`each file` subgraph, and a `join`. A callback without steps is plain code
+and isn't drawn.
 
 The tag works on interface and type members, class methods, functions, and
 `const` arrow functions. The extractor reads it from the declaration the call

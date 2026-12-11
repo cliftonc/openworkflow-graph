@@ -5,6 +5,7 @@ import {
   nameOfProperty,
   oneLine,
   opaqueName,
+  patternName,
   unwrap,
 } from "./names.js";
 import type {
@@ -19,7 +20,12 @@ import type {
   StepName,
   Subgraph,
 } from "./schema.js";
-import { findStepTag, findStepTagOnDeclaration } from "./tags.js";
+import {
+  type ParallelTag,
+  findParallelTag,
+  findStepTag,
+  findStepTagOnDeclaration,
+} from "./tags.js";
 import {
   type ArrowFunction,
   type CallExpression,
@@ -1045,13 +1051,18 @@ export class GraphBuilder {
       return this.stepCall(node, callee, frontier);
     }
 
+    const parallelTag = findParallelTag(callee);
+    if (parallelTag) {
+      return this.hostParallel(node, callee, parallelTag, frontier);
+    }
+
     const tag = findStepTag(callee);
     if (tag) {
       let current = this.expression(callee, frontier);
       current = this.plainArguments(args, current);
       const nameArgument =
         tag.nameArgument === undefined ? undefined : args[tag.nameArgument];
-      const name: StepName =
+      let name: StepName =
         tag.nameArgument === undefined
           ? opaqueName(callee.getText())
           : !nameArgument
@@ -1063,9 +1074,33 @@ export class GraphBuilder {
                   this.resolveValue,
                 ) ?? opaqueName(nameArgument.getText()))
               : nameOf(nameArgument, this.resolveValue);
-      return this.stepNode(node, tag.kind, name, current, {
+      if (tag.recorded !== undefined) {
+        name = recordedName(name, tag.recorded);
+      }
+      current = this.stepNode(node, tag.kind, name, current, {
         callee: oneLine(callee.getText()),
       });
+      const callback =
+        tag.callbackArgument === undefined
+          ? undefined
+          : args[tag.callbackArgument];
+      const fn = callback ? this.resolveFunction(callback) : undefined;
+      // the callback runs inside the step: draw its steps nested, after it
+      if (fn) {
+        return this.inline(fn, node, current, `${name.text} callback`, []);
+      }
+      // other callbacks with steps would vanish: keep them visible
+      for (const arg of args) {
+        const value = unwrap(arg);
+        if (isFunctionNode(value) && this.functionHasSteps(value, node)) {
+          current = this.opaque(
+            arg,
+            `callback with steps passed to ${calleeText(node)}; add fn=<argIndex> to its @openworkflow-step tag to follow it`,
+            current,
+          );
+        }
+      }
+      return current;
     }
 
     if (Node.isPropertyAccessExpression(callee)) {
@@ -1327,6 +1362,61 @@ export class GraphBuilder {
     return [{ from: join, kind: "next" }];
   }
 
+  /**
+   * A host helper tagged `@openworkflow-parallel`: a fork, the callback body
+   * once in its own subgraph (it runs once per item), then a join. Without
+   * steps in the callback it's plain code.
+   */
+  private hostParallel(
+    node: CallExpression,
+    callee: Node,
+    tag: ParallelTag,
+    frontier: Frontier,
+  ): Frontier {
+    const args = node.getArguments();
+    let current = this.expression(callee, frontier);
+    current = this.plainArguments(args, current);
+    const callback = args[tag.callbackArgument];
+    const fn = callback ? this.resolveFunction(callback) : undefined;
+    if (!fn) {
+      return this.unresolvedArguments(node, args, current);
+    }
+    const items = args[tag.itemsArgument];
+    const itemsText = items ? oneLine(items.getText()) : "items";
+    const parameter = fn.getParameters()[0]?.getName() ?? "item";
+    const snapshot = this.snapshot();
+    const fork = this.addNode(
+      {
+        type: "fork",
+        label: oneLine(callee.getText()),
+        span: this.options.span(node),
+      },
+      current,
+    );
+    const out = this.inline(
+      fn,
+      node,
+      [
+        {
+          from: fork,
+          kind: "fork",
+          label: `each ${parameter} of ${itemsText}`,
+        },
+      ],
+      `each ${parameter}`,
+      [],
+    );
+    if (!this.stepsSince(snapshot)) {
+      this.restore(snapshot);
+      return current;
+    }
+    const join = this.addNode(
+      { type: "join", label: "join", span: this.endSpan(node) },
+      out.map((p) => retag(p, { kind: "join" })),
+    );
+    return [{ from: join, kind: "next" }];
+  }
+
   private isFanOutCall(node: CallExpression): boolean {
     const callee = node.getExpression();
     const callback = node.getArguments()[0];
@@ -1374,6 +1464,7 @@ export class GraphBuilder {
       node,
       [{ from: fork, kind: "fork", label: `each ${parameter} of ${receiver}` }],
       undefined,
+      [],
     );
     if (!this.stepsSince(snapshot)) {
       this.restore(snapshot);
@@ -1397,6 +1488,8 @@ export class GraphBuilder {
     call: CallExpression | NewExpression,
     frontier: Frontier,
     label: string | undefined,
+    /** The values of `fn`'s parameters; defaults to the call's arguments. */
+    args: readonly Node[] = call.getArguments(),
   ): Frontier {
     if (this.callStack.includes(fn)) {
       return this.opaque(call, "recursive call", frontier);
@@ -1420,7 +1513,6 @@ export class GraphBuilder {
       this.subgraphStack.push(id);
     }
     const bound: ts.Node[] = [];
-    const args = call.getArguments() ?? [];
     for (const [i, parameter] of fn.getParameters().entries()) {
       // a missing argument takes the parameter's default, if it has one
       const arg = args[i] ?? parameter.getInitializer();
@@ -1730,6 +1822,21 @@ export class GraphBuilder {
       }
     }
   }
+}
+
+/**
+ * Apply a tag's `recorded` template to a step name: `{name}` stands for each
+ * of the name's patterns, or for `*` when the name is opaque.
+ */
+function recordedName(name: StepName, template: string): StepName {
+  if (!template.includes("{name}")) {
+    return patternName([template]);
+  }
+  const patterns =
+    name.type === "opaque"
+      ? [template.replaceAll("{name}", "*")]
+      : name.patterns.map((p) => template.replaceAll("{name}", p));
+  return patterns.every((p) => /^\**$/.test(p)) ? name : patternName(patterns);
 }
 
 function isConst(declaration: Node): boolean {

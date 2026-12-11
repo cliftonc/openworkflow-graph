@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "host-tags",
+      "file": "host-tags.ts",
+      "span": {
+        "file": "host-tags.ts",
+        "line": 4,
+        "column": 25,
+        "endLine": 30,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "host-tags",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 6,
+              "column": 3,
+              "endLine": 29,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "phase",
+            "label": "setup",
+            "name": {
+              "type": "literal",
+              "text": "setup",
+              "patterns": [
+                "setup"
+              ]
+            },
+            "callee": "ctx.phase",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 9,
+              "column": 11,
+              "endLine": 12,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n3",
+            "type": "step",
+            "kind": "bash",
+            "label": "install",
+            "name": {
+              "type": "literal",
+              "text": "install",
+              "patterns": [
+                "install"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 10,
+              "column": 13,
+              "endLine": 10,
+              "endColumn": 42
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "bash",
+            "label": "build",
+            "name": {
+              "type": "literal",
+              "text": "build",
+              "patterns": [
+                "build"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 11,
+              "column": 13,
+              "endLine": 11,
+              "endColumn": 47
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n5",
+            "type": "fork",
+            "label": "ctx.parallel",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "agent",
+            "label": "scan:*",
+            "name": {
+              "type": "pattern",
+              "text": "scan:*",
+              "patterns": [
+                "scan:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 15,
+              "column": 29,
+              "endLine": 15,
+              "endColumn": 62
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n7",
+            "type": "branch",
+            "label": "if",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 16,
+              "column": 11,
+              "endLine": 16,
+              "endColumn": 28
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "notify",
+            "label": "notify:security",
+            "name": {
+              "type": "literal",
+              "text": "notify:security",
+              "patterns": [
+                "notify:security"
+              ]
+            },
+            "callee": "ctx.notify",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 17,
+              "column": 15,
+              "endLine": 17,
+              "endColumn": 46
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n9",
+            "type": "join",
+            "label": "join",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 19,
+              "column": 6,
+              "endLine": 19,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n10",
+            "type": "step",
+            "kind": "notify",
+            "label": "notify:done",
+            "name": {
+              "type": "literal",
+              "text": "notify:done",
+              "patterns": [
+                "notify:done"
+              ]
+            },
+            "callee": "ctx.notify",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 23,
+              "column": 11,
+              "endLine": 23,
+              "endColumn": 35
+            }
+          },
+          {
+            "id": "n11",
+            "type": "step",
+            "kind": "checkpoint",
+            "label": "checkpoint",
+            "name": {
+              "type": "literal",
+              "text": "checkpoint",
+              "patterns": [
+                "checkpoint"
+              ]
+            },
+            "callee": "ctx.checkpoint",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 24,
+              "column": 11,
+              "endLine": 24,
+              "endColumn": 27
+            }
+          },
+          {
+            "id": "n12",
+            "type": "step",
+            "kind": "retry",
+            "label": "flaky",
+            "name": {
+              "type": "literal",
+              "text": "flaky",
+              "patterns": [
+                "flaky"
+              ]
+            },
+            "callee": "ctx.retry",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 26,
+              "column": 11,
+              "endLine": 28,
+              "endColumn": 7
+            }
+          },
+          {
+            "id": "n13",
+            "type": "opaque",
+            "label": "async () => { await ctx.bash(\"flaky\", \"npm test\"); }",
+            "reason": "callback with steps passed to ctx.retry; add fn=<argIndex> to its @openworkflow-step tag to follow it",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 26,
+              "column": 30,
+              "endLine": 28,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "n14",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 29,
+              "column": 3,
+              "endLine": 29,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "next"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "kind": "fork",
+            "label": "each file of input.files"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "branch",
+            "label": "verdict === \"bad\""
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "join"
+          },
+          {
+            "from": "n7",
+            "to": "n9",
+            "kind": "join",
+            "label": "!(verdict === \"bad\")"
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "kind": "next"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "next"
+          },
+          {
+            "from": "n12",
+            "to": "n13",
+            "kind": "next"
+          },
+          {
+            "from": "n13",
+            "to": "n14",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "s1",
+            "kind": "call",
+            "label": "setup callback",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 9,
+              "column": 11,
+              "endLine": 12,
+              "endColumn": 7
+            },
+            "definition": {
+              "file": "host-tags.ts",
+              "line": 9,
+              "column": 30,
+              "endLine": 12,
+              "endColumn": 6
+            }
+          },
+          {
+            "id": "s2",
+            "kind": "call",
+            "label": "each file",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 7
+            },
+            "definition": {
+              "file": "host-tags.ts",
+              "line": 14,
+              "column": 49,
+              "endLine": 19,
+              "endColumn": 6
+            }
+          }
+        ]
+      },
+      "stats": {
+        "nodes": 14,
+        "edges": 14,
+        "steps": 8,
+        "opaque": 1,
+        "opaqueNames": 0
+      }
+    }
+  ],
+  "diagnostics": []
+}

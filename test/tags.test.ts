@@ -1,4 +1,8 @@
-import { parseStepTag, parseWorkflowTag } from "../src/tags.js";
+import {
+  parseParallelTag,
+  parseStepTag,
+  parseWorkflowTag,
+} from "../src/tags.js";
 import { describe, expect, it } from "vitest";
 
 describe("parseStepTag", () => {
@@ -14,6 +18,30 @@ describe("parseStepTag", () => {
     ["// @openworkflow-step kind=bash", { kind: "bash", namePath: [] }],
     ["/** @openworkflow-step */", { kind: "step", namePath: [] }],
     ["/** @openworkflow-step kind=x name=-1 */", { kind: "x", namePath: [] }],
+    [
+      '/** @openworkflow-step kind=notify name=0 recorded="notify:{name}" */',
+      {
+        kind: "notify",
+        nameArgument: 0,
+        namePath: [],
+        recorded: "notify:{name}",
+      },
+    ],
+    [
+      "/** @openworkflow-step kind=n name=0 recorded='a b:{name}' fn=2 */",
+      {
+        kind: "n",
+        nameArgument: 0,
+        namePath: [],
+        recorded: "a b:{name}",
+        callbackArgument: 2,
+      },
+    ],
+    [
+      "/** @openworkflow-step kind=phase name=0 fn=1 */",
+      { kind: "phase", nameArgument: 0, namePath: [], callbackArgument: 1 },
+    ],
+    ["/** @openworkflow-step kind=x fn=x */", { kind: "x", namePath: [] }],
   ])("%s", (comment, expected) => {
     expect(parseStepTag(comment)).toEqual(expected);
   });
@@ -21,6 +49,30 @@ describe("parseStepTag", () => {
   it("ignores other tags", () => {
     expect(parseStepTag("/** @openworkflow-steps kind=x */")).toBeUndefined();
     expect(parseStepTag("/** @param x */")).toBeUndefined();
+  });
+});
+
+describe("parseParallelTag", () => {
+  it.each([
+    [
+      "/** @openworkflow-parallel items=0 fn=2 */",
+      { itemsArgument: 0, callbackArgument: 2 },
+    ],
+    [
+      "/** @openworkflow-parallel */",
+      { itemsArgument: 0, callbackArgument: 1 },
+    ],
+    [
+      "/** @openworkflow-parallel items=1 fn=bad */",
+      { itemsArgument: 1, callbackArgument: 1 },
+    ],
+  ])("%s", (comment, expected) => {
+    expect(parseParallelTag(comment)).toEqual(expected);
+  });
+
+  it("isn't a step tag", () => {
+    expect(parseStepTag("/** @openworkflow-parallel */")).toBeUndefined();
+    expect(parseParallelTag("/** @openworkflow-step */")).toBeUndefined();
   });
 });
 
