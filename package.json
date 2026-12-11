@@ -26,6 +26,18 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./match": {
+      "types": "./dist/match.d.ts",
+      "default": "./dist/match.js"
+    },
+    "./render": {
+      "types": "./dist/render/index.d.ts",
+      "default": "./dist/render/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
     "./schema.json": "./schema/openworkflow-graph.schema.json"
   },
   "bin": {

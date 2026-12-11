@@ -14,11 +14,11 @@ export {
 } from "./match.js";
 export {
   collapseSubgraphs,
+  toDot,
+  toMermaid,
   type RenderInput,
   type RenderOptions,
-} from "./render/common.js";
-export { toDot } from "./render/dot.js";
-export { toMermaid } from "./render/mermaid.js";
+} from "./render/index.js";
 export {
   PARALLEL_TAG,
   STEP_TAG,

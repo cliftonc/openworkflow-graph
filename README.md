@@ -362,6 +362,27 @@ const dot = toDot(document); // every workflow, with child workflow links
 The renderers only read the JSON, so a host can store the document and render
 it later without the source.
 
+### Browser-Safe Entry Points
+
+The main entry point loads ts-morph and the TypeScript compiler. To draw stored
+graphs in a browser or a dashboard, import from the subpaths that don't:
+
+| Import                      | Exports                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `openworkflow-graph/match`  | `matchSteps`, `overlayFromSteps`, and their types                         |
+| `openworkflow-graph/render` | `toDot`, `toMermaid`, `collapseSubgraphs`, `RenderInput`, `RenderOptions` |
+| `openworkflow-graph/schema` | `SCHEMA_VERSION` and the document types (`GraphDocument`, `GraphNode`, …) |
+
+```ts
+import { overlayFromSteps } from "openworkflow-graph/match";
+import { toMermaid } from "openworkflow-graph/render";
+import type { GraphDocument } from "openworkflow-graph/schema";
+```
+
+None of them imports anything outside the package. A test walks the built
+files' imports to keep it that way, and loads them in Node.js with `ts-morph`
+and `typescript` made unresolvable.
+
 ### Showing a Run
 
 `matchSteps(workflow, recorded)` maps the steps a run recorded onto the
