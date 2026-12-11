@@ -1,0 +1,24 @@
+export { extract, opaqueCount, type ExtractOptions } from "./extract.js";
+export {
+  matchSteps,
+  overlayFromSteps,
+  type MatchResult,
+  type RunOverlay,
+  type StepMatch,
+} from "./match.js";
+export {
+  collapseSubgraphs,
+  type RenderInput,
+  type RenderOptions,
+} from "./render/common.js";
+export { toDot } from "./render/dot.js";
+export { toMermaid } from "./render/mermaid.js";
+export {
+  STEP_TAG,
+  WORKFLOW_TAG,
+  parseStepTag,
+  parseWorkflowTag,
+  type StepTag,
+  type WorkflowTag,
+} from "./tags.js";
+export * from "./schema.js";
