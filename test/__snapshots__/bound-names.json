@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "workflows": [
+    {
+      "name": "bound-names",
+      "file": "bound-names.ts",
+      "span": {
+        "file": "bound-names.ts",
+        "line": 7,
+        "column": 27,
+        "endLine": 21,
+        "endColumn": 2
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "start",
+            "label": "bound-names",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 9,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          },
+          {
+            "id": "n2",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer",
+            "name": {
+              "type": "literal",
+              "text": "reviewer",
+              "patterns": [
+                "reviewer"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 14,
+              "column": 23,
+              "endLine": 14,
+              "endColumn": 61
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n3",
+            "type": "loop",
+            "label": "for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"; cycle++)",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 22,
+              "endColumn": 4
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n4",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer:fix:*",
+            "name": {
+              "type": "pattern",
+              "text": "reviewer:fix:*",
+              "patterns": [
+                "reviewer:fix:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 20,
+              "endColumn": 66
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n5",
+            "type": "step",
+            "kind": "agent",
+            "label": "reviewer:recheck",
+            "name": {
+              "type": "literal",
+              "text": "reviewer:recheck",
+              "patterns": [
+                "reviewer:recheck"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 21,
+              "column": 21,
+              "endLine": 21,
+              "endColumn": 67
+            },
+            "subgraph": "s1"
+          },
+          {
+            "id": "n6",
+            "type": "step",
+            "kind": "agent",
+            "label": "security",
+            "name": {
+              "type": "literal",
+              "text": "security",
+              "patterns": [
+                "security"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 14,
+              "column": 23,
+              "endLine": 14,
+              "endColumn": 61
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n7",
+            "type": "loop",
+            "label": "for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"; cycle++)",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 22,
+              "endColumn": 4
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n8",
+            "type": "step",
+            "kind": "agent",
+            "label": "security:fix:*",
+            "name": {
+              "type": "pattern",
+              "text": "security:fix:*",
+              "patterns": [
+                "security:fix:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 20,
+              "endColumn": 66
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n9",
+            "type": "step",
+            "kind": "agent",
+            "label": "security:recheck",
+            "name": {
+              "type": "literal",
+              "text": "security:recheck",
+              "patterns": [
+                "security:recheck"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 21,
+              "column": 21,
+              "endLine": 21,
+              "endColumn": 67
+            },
+            "subgraph": "s2"
+          },
+          {
+            "id": "n10",
+            "type": "step",
+            "kind": "agent",
+            "label": "`${opts.name}`",
+            "name": {
+              "type": "opaque",
+              "text": "`${opts.name}`",
+              "patterns": []
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 14,
+              "column": 23,
+              "endLine": 14,
+              "endColumn": 61
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n11",
+            "type": "loop",
+            "label": "for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"; cycle++)",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 15,
+              "column": 3,
+              "endLine": 22,
+              "endColumn": 4
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n12",
+            "type": "step",
+            "kind": "agent",
+            "label": "*:fix:*",
+            "name": {
+              "type": "pattern",
+              "text": "*:fix:*",
+              "patterns": [
+                "*:fix:*"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 20,
+              "column": 11,
+              "endLine": 20,
+              "endColumn": 66
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n13",
+            "type": "step",
+            "kind": "agent",
+            "label": "*:recheck",
+            "name": {
+              "type": "pattern",
+              "text": "*:recheck",
+              "patterns": [
+                "*:recheck"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 21,
+              "column": 21,
+              "endLine": 21,
+              "endColumn": 67
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n14",
+            "type": "step",
+            "kind": "bash",
+            "label": "ci:build",
+            "name": {
+              "type": "literal",
+              "text": "ci:build",
+              "patterns": [
+                "ci:build"
+              ]
+            },
+            "callee": "ctx.bash",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 32,
+              "column": 9,
+              "endLine": 32,
+              "endColumn": 32
+            },
+            "subgraph": "s4"
+          },
+          {
+            "id": "n15",
+            "type": "step",
+            "kind": "agent",
+            "label": "releases/loud",
+            "name": {
+              "type": "literal",
+              "text": "releases/loud",
+              "patterns": [
+                "releases/loud"
+              ]
+            },
+            "callee": "ctx.agent",
+            "span": {
+              "file": "lib/review.ts",
+              "line": 41,
+              "column": 9,
+              "endLine": 41,
+              "endColumn": 53
+            },
+            "subgraph": "s5"
+          },
+          {
+            "id": "n16",
+            "type": "end",
+            "label": "end",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 20,
+              "column": 3,
+              "endLine": 20,
+              "endColumn": 4
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "kind": "next"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "kind": "next"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "kind": "loop"
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "kind": "next"
+          },
+          {
+            "from": "n5",
+            "to": "n3",
+            "kind": "back",
+            "label": "cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\""
+          },
+          {
+            "from": "n3",
+            "to": "n6",
+            "kind": "exit",
+            "label": "!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "kind": "next"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "kind": "loop"
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "kind": "next"
+          },
+          {
+            "from": "n9",
+            "to": "n7",
+            "kind": "back",
+            "label": "cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\""
+          },
+          {
+            "from": "n7",
+            "to": "n10",
+            "kind": "exit",
+            "label": "!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "kind": "next"
+          },
+          {
+            "from": "n11",
+            "to": "n12",
+            "kind": "loop"
+          },
+          {
+            "from": "n12",
+            "to": "n13",
+            "kind": "next"
+          },
+          {
+            "from": "n13",
+            "to": "n11",
+            "kind": "back",
+            "label": "cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\""
+          },
+          {
+            "from": "n11",
+            "to": "n14",
+            "kind": "exit",
+            "label": "!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"
+          },
+          {
+            "from": "n14",
+            "to": "n15",
+            "kind": "next"
+          },
+          {
+            "from": "n15",
+            "to": "n16",
+            "kind": "next"
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "s1",
+            "kind": "call",
+            "label": "reviewLoop()",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 12,
+              "column": 11,
+              "endLine": 12,
+              "endColumn": 66
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 10,
+              "column": 1,
+              "endLine": 24,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s2",
+            "kind": "call",
+            "label": "reviewLoop()",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 14,
+              "column": 11,
+              "endLine": 14,
+              "endColumn": 36
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 10,
+              "column": 1,
+              "endLine": 24,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s3",
+            "kind": "call",
+            "label": "reviewLoop()",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 16,
+              "column": 11,
+              "endLine": 16,
+              "endColumn": 70
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 10,
+              "column": 1,
+              "endLine": 24,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s4",
+            "kind": "call",
+            "label": "iterate()",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 18,
+              "column": 11,
+              "endLine": 18,
+              "endColumn": 39
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 27,
+              "column": 1,
+              "endLine": 33,
+              "endColumn": 2
+            }
+          },
+          {
+            "id": "s5",
+            "kind": "call",
+            "label": "announce()",
+            "span": {
+              "file": "bound-names.ts",
+              "line": 19,
+              "column": 11,
+              "endLine": 19,
+              "endColumn": 65
+            },
+            "definition": {
+              "file": "lib/review.ts",
+              "line": 36,
+              "column": 1,
+              "endLine": 42,
+              "endColumn": 2
+            }
+          }
+        ]
+      },
+      "stats": {
+        "nodes": 16,
+        "edges": 18,
+        "steps": 11,
+        "opaque": 0,
+        "opaqueNames": 1
+      }
+    }
+  ],
+  "diagnostics": []
+}

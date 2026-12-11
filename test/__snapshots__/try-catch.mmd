@@ -18,10 +18,10 @@ flowchart TD
   n21["rethrow"]
   n22((("return")))
   subgraph s1 ["withLock()"]
-    n12("lock:*<br/>«run»")
-    n13("work:*<br/>«run»")
+    n12("lock:inventory<br/>«run»")
+    n13("work:inventory<br/>«run»")
     n14[\"finally"/]
-    n15("unlock:*<br/>«run»")
+    n15("unlock:inventory<br/>«run»")
   end
   n1 --> n2
   n2 --> n3

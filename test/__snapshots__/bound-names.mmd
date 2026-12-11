@@ -1,0 +1,47 @@
+flowchart TD
+  n1(["bound-names"])
+  n16((("end")))
+  subgraph s1 ["reviewLoop()"]
+    n2["reviewer<br/>«agent»"]
+    n3{{"for (let cycle = 1; cycle #lt;= (opts.maxCycles ?? 2) && verdi…"}}
+    n4["reviewer:fix:*<br/>«agent»"]
+    n5["reviewer:recheck<br/>«agent»"]
+  end
+  subgraph s2 ["reviewLoop()"]
+    n6["security<br/>«agent»"]
+    n7{{"for (let cycle = 1; cycle #lt;= (opts.maxCycles ?? 2) && verdi…"}}
+    n8["security:fix:*<br/>«agent»"]
+    n9["security:recheck<br/>«agent»"]
+  end
+  subgraph s3 ["reviewLoop()"]
+    n10["#96;${opts.name}#96;<br/>«agent»"]
+    n11{{"for (let cycle = 1; cycle #lt;= (opts.maxCycles ?? 2) && verdi…"}}
+    n12["*:fix:*<br/>«agent»"]
+    n13["*:recheck<br/>«agent»"]
+  end
+  subgraph s4 ["iterate()"]
+    n14["ci:build<br/>«bash»"]
+  end
+  subgraph s5 ["announce()"]
+    n15["releases/loud<br/>«agent»"]
+  end
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 -->|"cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;"| n3
+  n3 -->|"!(cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;)"| n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|"cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;"| n7
+  n7 -->|"!(cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;)"| n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n13 -->|"cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;"| n11
+  n11 -->|"!(cycle #lt;= (opts.maxCycles ?? 2) && verdict !== #quot;approved#quot;)"| n14
+  n14 --> n15
+  n15 --> n16
+  classDef host stroke-width:2px
+  class n2,n4,n5,n6,n8,n9,n10,n12,n13,n14,n15 host

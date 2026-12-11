@@ -24,6 +24,16 @@ export function unwrap(node: Node): Node {
   }
 }
 
+/**
+ * Maps an expression to the value it stands for, when the caller knows more
+ * than the type checker: a parameter bound to a call-site argument, a
+ * property of such an argument, or a `const` alias. Returns `undefined` when
+ * it knows nothing.
+ */
+export type ValueResolver = (node: Node) => Node | undefined;
+
+const MAX_RESOLVE_DEPTH = 16;
+
 export function literalName(value: string): StepName {
   return { type: "literal", text: value, patterns: [value] };
 }
@@ -32,7 +42,7 @@ export function opaqueName(source: string): StepName {
   return { type: "opaque", text: oneLine(source), patterns: [] };
 }
 
-function patternName(patterns: string[]): StepName {
+export function patternName(patterns: string[]): StepName {
   const unique = [...new Set(patterns.map((p) => p.replaceAll(/\*+/g, "*")))];
   if (unique.length === 1 && !unique[0]?.includes("*")) {
     return literalName(unique[0] ?? "");
@@ -62,8 +72,13 @@ function literalValues(type: Type): string[] | undefined {
  * The patterns a string expression can produce, or `undefined` when nothing
  * about it is known. Unknown parts of a template or concatenation become `*`.
  */
-function patternsOf(expression: Node): string[] | undefined {
+function patternsOf(
+  expression: Node,
+  resolve?: ValueResolver,
+  depth = 0,
+): string[] | undefined {
   const node = unwrap(expression);
+  const recurse = (child: Node) => patternsOf(child, resolve, depth);
   if (
     Node.isStringLiteral(node) ||
     Node.isNoSubstitutionTemplateLiteral(node)
@@ -73,7 +88,7 @@ function patternsOf(expression: Node): string[] | undefined {
   if (Node.isTemplateExpression(node)) {
     let results = [node.getHead().getLiteralText()];
     for (const span of node.getTemplateSpans()) {
-      const parts = patternsOf(span.getExpression()) ?? ["*"];
+      const parts = recurse(span.getExpression()) ?? ["*"];
       const tail = span.getLiteral().getLiteralText();
       results = results.flatMap((prefix) =>
         parts.map((part) => prefix + part + tail),
@@ -85,24 +100,33 @@ function patternsOf(expression: Node): string[] | undefined {
     Node.isBinaryExpression(node) &&
     node.getOperatorToken().getText() === "+"
   ) {
-    const left = patternsOf(node.getLeft()) ?? ["*"];
-    const right = patternsOf(node.getRight()) ?? ["*"];
+    const left = recurse(node.getLeft()) ?? ["*"];
+    const right = recurse(node.getRight()) ?? ["*"];
     return left.flatMap((l) => right.map((r) => l + r));
   }
   if (Node.isConditionalExpression(node)) {
-    const whenTrue = patternsOf(node.getWhenTrue());
-    const whenFalse = patternsOf(node.getWhenFalse());
+    const whenTrue = recurse(node.getWhenTrue());
+    const whenFalse = recurse(node.getWhenFalse());
     return whenTrue && whenFalse ? [...whenTrue, ...whenFalse] : undefined;
+  }
+  if (resolve && depth < MAX_RESOLVE_DEPTH) {
+    const bound = resolve(node);
+    if (bound && bound !== node) {
+      return patternsOf(bound, resolve, depth + 1);
+    }
   }
   return literalValues(node.getType());
 }
 
 /** The step name produced by a string expression. */
-export function nameOf(expression: Node | undefined): StepName {
+export function nameOf(
+  expression: Node | undefined,
+  resolve?: ValueResolver,
+): StepName {
   if (!expression) {
     return opaqueName("<missing>");
   }
-  const patterns = patternsOf(expression);
+  const patterns = patternsOf(expression, resolve);
   // a pattern with no literal text matches every name, so it says nothing
   if (!patterns || patterns.every((p) => /^\**$/.test(p))) {
     return opaqueName(expression.getText());
@@ -118,11 +142,22 @@ export function nameOf(expression: Node | undefined): StepName {
 export function nameOfProperty(
   argument: Node,
   path: readonly string[],
+  resolve?: ValueResolver,
 ): StepName | undefined {
   let node = unwrap(argument);
-  for (const key of path) {
+  for (const [i, key] of path.entries()) {
+    for (let depth = 0; depth < MAX_RESOLVE_DEPTH; depth++) {
+      if (!resolve || Node.isObjectLiteralExpression(node)) {
+        break;
+      }
+      const bound = resolve(node);
+      if (!bound || bound === node) {
+        break;
+      }
+      node = unwrap(bound);
+    }
     if (!Node.isObjectLiteralExpression(node)) {
-      return nameOfPropertyByType(node, path);
+      return nameOfPropertyByType(node, path.slice(i));
     }
     const property = node.getProperty(key);
     if (!property) {
@@ -140,7 +175,7 @@ export function nameOfProperty(
       return opaqueName(property.getText());
     }
   }
-  return nameOf(node);
+  return nameOf(node, resolve);
 }
 
 function nameOfPropertyByType(

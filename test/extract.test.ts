@@ -37,6 +37,7 @@ describe("extract", () => {
       "template-names",
       "opaque",
       "declared-helpers",
+      "bound-names",
       "charge-card",
       "fulfil-order",
     ]);
@@ -134,9 +135,9 @@ describe("extract", () => {
         });
     };
     expect(into("ship")).toEqual(["next->finally"]);
-    expect(into("work:*")).toEqual(["next->finally", "error->catch"]);
+    expect(into("work:inventory")).toEqual(["next->finally", "error->catch"]);
     // steps in a helper's try/finally still reach the caller's catch
-    expect(into("unlock:*")).toEqual(["error->catch", "next->branch"]);
+    expect(into("unlock:inventory")).toEqual(["error->catch", "next->branch"]);
   });
 
   it("ends early returns and throws in terminal nodes", () => {
@@ -234,6 +235,25 @@ describe("extract", () => {
       ],
     ]);
     expect(w.stats.opaque).toBe(3);
+  });
+
+  it("binds call-site arguments into step names inside helpers", () => {
+    expect(steps(workflow("bound-names"))).toEqual([
+      "agent:reviewer",
+      "agent:reviewer:fix:*",
+      "agent:reviewer:recheck",
+      "agent:security",
+      "agent:security:fix:*",
+      "agent:security:recheck",
+      // a non-literal argument falls back to a pattern, or opaque when the
+      // name has no literal text at all
+      "agent:`${opts.name}`",
+      "agent:*:fix:*",
+      "agent:*:recheck",
+      "bash:ci:build",
+      "agent:releases/loud",
+    ]);
+    expect(workflow("bound-names").stats.opaqueNames).toBe(1);
   });
 
   it("keeps a host context passed to a body-less helper as opaque", () => {

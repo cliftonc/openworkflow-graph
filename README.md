@@ -151,6 +151,26 @@ resolved through the type checker: `` `deploy:${env}` `` with
 `deploy:production`. A name that can't be worked out at all is kept as opaque
 source text.
 
+Inside a helper, names see the arguments of the call being inlined. With
+
+```ts
+async function reviewLoop(ctx: Ctx, opts: { name: string }) {
+  await ctx.agent(`${opts.name}`, "review");
+  for (let cycle = 1; cycle <= 3; cycle++) {
+    await ctx.agent(`${opts.name}:fix:${cycle}`, "fix");
+  }
+}
+
+await reviewLoop(ctx, { name: "reviewer" });
+```
+
+the steps are `reviewer` and `reviewer:fix:*`. Literal arguments are bound
+through parameters, parameter defaults, property access (`opts.name`),
+object destructuring (`{ name, phase = "build" }`, nested too), shorthand
+properties and `const` aliases, including objects passed by reference. When
+the argument isn't a literal, the name falls back to a pattern from its type,
+so `reviewLoop(ctx, { name: input.reviewer })` gives `*:fix:*`.
+
 For `runWorkflow` the step name is `options.name`, or else the child's workflow
 name. For `sendSignal` and `waitForSignal` it is `name`, or else `signal`.
 These are the same defaults OpenWorkflow uses.
@@ -365,7 +385,8 @@ The TypeScript types are exported from the package. The JSON Schema is at
   goes through a class that implements the interface. Tag the declaration the
   call resolves to.
 - Helpers are inlined at every call site, so a helper called from three places
-  appears three times.
+  appears three times. This is also what lets each copy carry the names its
+  call site gives it.
 
 ## Supported Versions
 

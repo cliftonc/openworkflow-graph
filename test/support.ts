@@ -25,6 +25,7 @@ export const FIXTURES = [
   "template-names",
   "opaque",
   "declared-helpers",
+  "bound-names",
   "example",
 ] as const;
 

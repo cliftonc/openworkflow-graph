@@ -24,10 +24,10 @@ digraph "try-catch" {
     label="withLock()";
     style="rounded,dashed";
     color="#888888";
-    "n12" [label="lock:*\n«run»", shape=box, style="rounded"];
-    "n13" [label="work:*\n«run»", shape=box, style="rounded"];
+    "n12" [label="lock:inventory\n«run»", shape=box, style="rounded"];
+    "n13" [label="work:inventory\n«run»", shape=box, style="rounded"];
     "n14" [label="finally", shape=trapezium];
-    "n15" [label="unlock:*\n«run»", shape=box, style="rounded"];
+    "n15" [label="unlock:inventory\n«run»", shape=box, style="rounded"];
   }
   "n1" -> "n2";
   "n2" -> "n3";

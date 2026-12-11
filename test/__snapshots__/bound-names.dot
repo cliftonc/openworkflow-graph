@@ -1,0 +1,64 @@
+digraph "bound-names" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="bound-names", shape=oval, style="filled", fillcolor="#eeeeee"];
+  "n16" [label="end", shape=doublecircle];
+  subgraph "cluster_s1" {
+    label="reviewLoop()";
+    style="rounded,dashed";
+    color="#888888";
+    "n2" [label="reviewer\n«agent»", shape=box, style="rounded,bold"];
+    "n3" [label="for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdi…", shape=hexagon];
+    "n4" [label="reviewer:fix:*\n«agent»", shape=box, style="rounded,bold"];
+    "n5" [label="reviewer:recheck\n«agent»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s2" {
+    label="reviewLoop()";
+    style="rounded,dashed";
+    color="#888888";
+    "n6" [label="security\n«agent»", shape=box, style="rounded,bold"];
+    "n7" [label="for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdi…", shape=hexagon];
+    "n8" [label="security:fix:*\n«agent»", shape=box, style="rounded,bold"];
+    "n9" [label="security:recheck\n«agent»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s3" {
+    label="reviewLoop()";
+    style="rounded,dashed";
+    color="#888888";
+    "n10" [label="`${opts.name}`\n«agent»", shape=box, style="rounded,bold"];
+    "n11" [label="for (let cycle = 1; cycle <= (opts.maxCycles ?? 2) && verdi…", shape=hexagon];
+    "n12" [label="*:fix:*\n«agent»", shape=box, style="rounded,bold"];
+    "n13" [label="*:recheck\n«agent»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s4" {
+    label="iterate()";
+    style="rounded,dashed";
+    color="#888888";
+    "n14" [label="ci:build\n«bash»", shape=box, style="rounded,bold"];
+  }
+  subgraph "cluster_s5" {
+    label="announce()";
+    style="rounded,dashed";
+    color="#888888";
+    "n15" [label="releases/loud\n«agent»", shape=box, style="rounded,bold"];
+  }
+  "n1" -> "n2";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  "n4" -> "n5";
+  "n5" -> "n3" [label="cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"", style=bold];
+  "n3" -> "n6" [label="!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"];
+  "n6" -> "n7";
+  "n7" -> "n8";
+  "n8" -> "n9";
+  "n9" -> "n7" [label="cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"", style=bold];
+  "n7" -> "n10" [label="!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"];
+  "n10" -> "n11";
+  "n11" -> "n12";
+  "n12" -> "n13";
+  "n13" -> "n11" [label="cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\"", style=bold];
+  "n11" -> "n14" [label="!(cycle <= (opts.maxCycles ?? 2) && verdict !== \"approved\")"];
+  "n14" -> "n15";
+  "n15" -> "n16";
+}

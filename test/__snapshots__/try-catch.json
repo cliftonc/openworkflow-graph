@@ -197,12 +197,12 @@
             "id": "n12",
             "type": "step",
             "kind": "run",
-            "label": "lock:*",
+            "label": "lock:inventory",
             "name": {
-              "type": "pattern",
-              "text": "lock:*",
+              "type": "literal",
+              "text": "lock:inventory",
               "patterns": [
-                "lock:*"
+                "lock:inventory"
               ]
             },
             "span": {
@@ -218,12 +218,12 @@
             "id": "n13",
             "type": "step",
             "kind": "run",
-            "label": "work:*",
+            "label": "work:inventory",
             "name": {
-              "type": "pattern",
-              "text": "work:*",
+              "type": "literal",
+              "text": "work:inventory",
               "patterns": [
-                "work:*"
+                "work:inventory"
               ]
             },
             "span": {
@@ -252,12 +252,12 @@
             "id": "n15",
             "type": "step",
             "kind": "run",
-            "label": "unlock:*",
+            "label": "unlock:inventory",
             "name": {
-              "type": "pattern",
-              "text": "unlock:*",
+              "type": "literal",
+              "text": "unlock:inventory",
               "patterns": [
-                "unlock:*"
+                "unlock:inventory"
               ]
             },
             "span": {

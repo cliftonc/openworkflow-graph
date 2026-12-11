@@ -33,6 +33,7 @@ import {
   type Statement,
   SyntaxKind,
   type Type,
+  VariableDeclarationKind,
   type ts,
 } from "ts-morph";
 
@@ -1056,9 +1057,12 @@ export class GraphBuilder {
           : !nameArgument
             ? opaqueName("<missing>")
             : tag.namePath.length > 0
-              ? (nameOfProperty(nameArgument, tag.namePath) ??
-                opaqueName(nameArgument.getText()))
-              : nameOf(nameArgument);
+              ? (nameOfProperty(
+                  nameArgument,
+                  tag.namePath,
+                  this.resolveValue,
+                ) ?? opaqueName(nameArgument.getText()))
+              : nameOf(nameArgument, this.resolveValue);
       return this.stepNode(node, tag.kind, name, current, {
         callee: oneLine(callee.getText()),
       });
@@ -1209,20 +1213,26 @@ export class GraphBuilder {
           node,
           method,
           first
-            ? (nameOfProperty(first, ["name"]) ?? opaqueName("<missing>"))
+            ? (nameOfProperty(first, ["name"], this.resolveValue) ??
+                opaqueName("<missing>"))
             : opaqueName("<missing>"),
           current,
         );
       case "sleep":
-        return this.stepNode(node, method, nameOf(first), current);
+        return this.stepNode(
+          node,
+          method,
+          nameOf(first, this.resolveValue),
+          current,
+        );
       case "sendSignal":
       case "waitForSignal":
         return this.stepNode(
           node,
           method,
           first
-            ? (nameOfProperty(first, ["name"]) ??
-                nameOfProperty(first, ["signal"]) ??
+            ? (nameOfProperty(first, ["name"], this.resolveValue) ??
+                nameOfProperty(first, ["signal"], this.resolveValue) ??
                 opaqueName("<missing>"))
             : opaqueName("<missing>"),
           current,
@@ -1232,7 +1242,9 @@ export class GraphBuilder {
         const workflow = first
           ? this.options.childWorkflow(first)
           : { name: null };
-        const explicit = third ? nameOfProperty(third, ["name"]) : undefined;
+        const explicit = third
+          ? nameOfProperty(third, ["name"], this.resolveValue)
+          : undefined;
         const name =
           explicit ??
           (workflow.name === null
@@ -1410,7 +1422,8 @@ export class GraphBuilder {
     const bound: ts.Node[] = [];
     const args = call.getArguments() ?? [];
     for (const [i, parameter] of fn.getParameters().entries()) {
-      const arg = args[i];
+      // a missing argument takes the parameter's default, if it has one
+      const arg = args[i] ?? parameter.getInitializer();
       if (!arg) {
         continue;
       }
@@ -1553,6 +1566,97 @@ export class GraphBuilder {
     return `${oneLine(callee.getText())}()`;
   }
 
+  // ---- values bound at call sites ------------------------------------------
+
+  /**
+   * The expression a name inside an inlined helper stands for: a parameter
+   * bound to its call-site argument (or default), a destructured or accessed
+   * property of one, or a `const` alias. Used to work out step names, so
+   * `reviewLoop(ctx, { name: "reviewer" })` names `${opts.name}` steps
+   * `reviewer`. Returns `undefined` when nothing is bound.
+   */
+  private readonly resolveValue = (expression: Node): Node | undefined =>
+    this.valueOf(expression, 0);
+
+  private valueOf(expression: Node, depth: number): Node | undefined {
+    const node = unwrap(expression);
+    if (depth > MAX_CALL_DEPTH) {
+      return undefined;
+    }
+    if (Node.isIdentifier(node)) {
+      const parent = node.getParent();
+      let symbol =
+        Node.isShorthandPropertyAssignment(parent) &&
+        parent.getNameNode() === node
+          ? parent.getValueSymbol()
+          : node.getSymbol();
+      if (symbol?.isAlias()) {
+        symbol = symbol.getAliasedSymbol() ?? symbol;
+      }
+      for (const declaration of symbol?.getDeclarations() ?? []) {
+        if (Node.isParameterDeclaration(declaration)) {
+          return this.bindings.get(declaration.compilerNode);
+        }
+        if (Node.isBindingElement(declaration)) {
+          return this.bindingElementValue(declaration, depth);
+        }
+        if (Node.isVariableDeclaration(declaration) && isConst(declaration)) {
+          return declaration.getInitializer();
+        }
+      }
+      return undefined;
+    }
+    if (Node.isPropertyAccessExpression(node)) {
+      const object = this.objectValue(node.getExpression(), depth + 1);
+      return object ? propertyValue(object, node.getName()) : undefined;
+    }
+    return undefined;
+  }
+
+  /** The object literal an expression evaluates to, through bindings. */
+  private objectValue(expression: Node, depth: number): Node | undefined {
+    let node: Node | undefined = unwrap(expression);
+    for (let i = depth; node && i <= MAX_CALL_DEPTH; i++) {
+      if (Node.isObjectLiteralExpression(node)) {
+        return node;
+      }
+      const next = this.valueOf(node, i);
+      node = next ? unwrap(next) : undefined;
+    }
+    return undefined;
+  }
+
+  /** `{ a: { b } }` in a parameter or `const`: the value bound to `b`. */
+  private bindingElementValue(element: Node, depth: number): Node | undefined {
+    const path: { key: string; fallback: Node | undefined }[] = [];
+    let current: Node = element;
+    while (Node.isBindingElement(current)) {
+      const pattern = current.getParent();
+      if (!Node.isObjectBindingPattern(pattern)) {
+        return undefined;
+      }
+      path.unshift({
+        key: current.getPropertyNameNode()?.getText() ?? current.getName(),
+        fallback: current.getInitializer(),
+      });
+      current = pattern.getParent();
+    }
+    let value: Node | undefined;
+    if (Node.isParameterDeclaration(current)) {
+      value = this.bindings.get(current.compilerNode);
+    } else if (Node.isVariableDeclaration(current) && isConst(current)) {
+      value = current.getInitializer();
+    }
+    for (const { key, fallback } of path) {
+      const object = value ? this.objectValue(value, depth + 1) : undefined;
+      value = (object ? propertyValue(object, key) : undefined) ?? fallback;
+      if (!value) {
+        return undefined;
+      }
+    }
+    return value;
+  }
+
   // ---- the step API -------------------------------------------------------
 
   private bindStepParameter(fn: FunctionNode): void {
@@ -1626,6 +1730,29 @@ export class GraphBuilder {
       }
     }
   }
+}
+
+function isConst(declaration: Node): boolean {
+  const list = declaration.getParent();
+  return (
+    Node.isVariableDeclarationList(list) &&
+    list.getDeclarationKind() === VariableDeclarationKind.Const
+  );
+}
+
+/** The value of a property in an object literal, or `undefined`. */
+function propertyValue(object: Node, key: string): Node | undefined {
+  if (!Node.isObjectLiteralExpression(object)) {
+    return undefined;
+  }
+  const property = object.getProperty(key);
+  if (Node.isPropertyAssignment(property)) {
+    return property.getInitializer();
+  }
+  if (Node.isShorthandPropertyAssignment(property)) {
+    return property.getNameNode();
+  }
+  return undefined;
 }
 
 /** The `name` and `version` of a workflow spec object, if literal. */
