@@ -1,0 +1,380 @@
+# openworkflow-graph
+
+Static flow graphs for [OpenWorkflow](https://openworkflow.dev) workflows. It
+reads your workflow source with the TypeScript compiler, finds each
+`defineWorkflow(...)`, and turns the function body into a graph of its durable
+steps: the branches, loops, parallel fan-out and error handling between them.
+It writes the graph as JSON, Graphviz DOT, or Mermaid.
+
+Nothing runs. The graph comes from the source alone, so you can draw a
+workflow in a README, review how a change reshapes it in CI, or show a live run
+on top of it by matching the run's recorded step names to the graph's nodes.
+
+> [!NOTE]
+> This is a 0.x release. The JSON output is versioned (`schemaVersion: 1`), but
+> the set of constructs it understands will grow. See
+> [Supported Versions](#supported-versions).
+
+## Install
+
+```bash
+npm install --save-dev openworkflow-graph
+```
+
+Requires Node.js 22.12 or later.
+
+## Command Line
+
+```bash
+npx openworkflow-graph extract src/workflows/*.ts --format mermaid
+```
+
+```text
+openworkflow-graph extract <files...> [options]
+
+  --format <json|dot|mermaid>  Output format (default: json)
+  --out <file>                 Write to a file instead of stdout
+  --tsconfig <path>            tsconfig.json for compiler options and module resolution
+  --root <dir>                 Make paths in the output relative to this (default: cwd)
+  --workflow <name>            Only include this workflow (repeatable)
+  --collapse                   Render helper subgraphs as single nodes
+  --max-opaque <n>             Fail if more than n opaque nodes are found
+```
+
+It exits with 1 on extraction errors (a missing file, a syntax error, no
+workflows found) or when `--max-opaque` is exceeded, and 2 on bad arguments.
+Pass `--tsconfig` when your workflows import through path aliases or a
+non-default module setup; without it the extractor uses `NodeNext` resolution
+from each file's location.
+
+## Example
+
+```ts
+export const fulfilOrder = defineWorkflow(
+  { name: "fulfil-order", version: "3" },
+  async ({ input, step }) => {
+    const paid = await step.runWorkflow(chargeCard.spec, input);
+    if (!paid) {
+      return "payment-failed";
+    }
+    await Promise.all(
+      input.items.map((item) =>
+        step.run({ name: `reserve:${item}` }, () => reserve(item)),
+      ),
+    );
+    try {
+      await step.run({ name: "ship" }, () => ship(input.orderId));
+    } catch {
+      await step.sendSignal({ signal: "shipping-failed" });
+      throw new Error("shipping failed");
+    }
+    if (!input.express) {
+      await step.sleep("wait-for-review-window", "3d");
+    }
+    await step.waitForSignal({ name: "delivered", signal: "delivery" });
+    return "delivered";
+  },
+);
+```
+
+`openworkflow-graph extract fulfil-order.ts --format mermaid` gives:
+
+```mermaid
+flowchart TD
+  n1(["fulfil-order"])
+  n2[["charge-card<br/>«runWorkflow»"]]
+  n3{"if"}
+  n4((("return")))
+  n5[/"Promise.all"/]
+  n6("reserve:*<br/>«run»")
+  n7[/"join"/]
+  n8("ship<br/>«run»")
+  n9[\"catch"/]
+  n10>"shipping-failed<br/>«sendSignal»"]
+  n11["throw new Error(#quot;shipping failed#quot;)"]
+  n12{"if"}
+  n13[/"wait-for-review-window<br/>«sleep»"\]
+  n14[\"delivered<br/>«waitForSignal»"\]
+  n15((("return")))
+  n1 --> n2
+  n2 --> n3
+  n3 -->|"!paid"| n4
+  n3 -->|"paid"| n5
+  n5 -->|"each item of input.items"| n6
+  n6 --> n7
+  n7 --> n8
+  n8 -.-> n9
+  n9 --> n10
+  n10 --> n11
+  n8 --> n12
+  n12 -->|"!input.express"| n13
+  n13 --> n14
+  n12 -->|"input.express"| n14
+  n14 --> n15
+  classDef throw stroke:#c0392b,color:#c0392b
+  class n11 throw
+  linkStyle 7 stroke:#c0392b
+```
+
+## What It Understands
+
+| Source                                                                  | Graph                                                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `step.run`, `runWorkflow`, `sleep`, `sendSignal`, `waitForSignal`       | a `step` node with its kind and step name                                 |
+| statements in order                                                     | `next` edges                                                              |
+| `if`/`else`, `switch`, `?:`, `&&`, `\|\|`, `??`                         | a `branch` node; each arm's edge is labelled with the condition's source  |
+| `for`, `for…of`, `for…in`, `while`, `do…while`, `break`, `continue`     | a `loop` node with a back-edge labelled with the loop condition           |
+| `Promise.all` / `allSettled` / `race` / `any` over an array or a `.map` | `fork` and `join` nodes; a `.map` callback is drawn once, per item        |
+| `try` / `catch` / `finally`, `throw` inside `try`                       | `error` edges from every step in the `try` to the `catch` or `finally`    |
+| `return`, `throw`                                                       | terminal `return` and `throw` nodes                                       |
+| calls to your own functions, methods and constructors, in any file      | the callee's steps, inlined in a `call` subgraph you can collapse         |
+| callbacks passed to those functions                                     | inlined where the function calls them                                     |
+| `step.runWorkflow(x.spec)`, `defineWorkflowSpec`, `{ name }`            | the child workflow's name, linked to its graph when it is in the same run |
+
+Code without steps doesn't appear: an `if` whose arms run no steps, or a helper
+that never touches the step API, is left out of the graph.
+
+### Step Names
+
+String literals are used as they are. Template literals and concatenation
+become patterns in which `*` stands for the runtime part, so
+`` `fix:${n}` `` becomes `fix:*`. Constants and string literal union types are
+resolved through the type checker: `` `deploy:${env}` `` with
+`env: "staging" | "production"` becomes the two names `deploy:staging` and
+`deploy:production`. A name that can't be worked out at all is kept as opaque
+source text.
+
+For `runWorkflow` the step name is `options.name`, or else the child's workflow
+name. For `sendSignal` and `waitForSignal` it is `name`, or else `signal`.
+These are the same defaults OpenWorkflow uses.
+
+### Opaque Nodes
+
+Anything the extractor can't represent becomes an `opaque` node with its
+source span and a reason. Nothing is dropped. This includes:
+
+- the step API passed to a function whose body it can't see (a
+  declaration-only function, or one in `node_modules`)
+- a callback that runs steps passed to such a function, including `.then()`
+- recursive calls, and call chains more than 32 deep
+- a step method chosen at runtime (`step[method](...)`)
+- step calls in code the walk never reaches, such as code after a `return` or a
+  function that is defined but never called
+
+Every workflow reports `stats.opaque`. Use `--max-opaque` in CI to stop new
+opaque nodes from creeping in:
+
+```bash
+npx openworkflow-graph extract src/workflows/*.ts --max-opaque 0 > /dev/null
+```
+
+## Host Steps: `@openworkflow-step`
+
+Hosts often wrap the step API, and the extractor can't always see through the
+wrapper, for example when steps are reached through an interface. Tag the
+wrapper's declaration with `@openworkflow-step`, and each call to it becomes a
+step node:
+
+```ts
+interface AgentContext {
+  /** @openworkflow-step kind=agent name=0 */
+  agent(phase: string, prompt: string): Promise<string>;
+
+  /** @openworkflow-step kind=approval name=0.gate */
+  approval(options: { gate: string; message: string }): Promise<boolean>;
+
+  /** @openworkflow-step kind=bash name=0 */
+  bash: (name: string, command: string) => Promise<number>;
+}
+```
+
+- `kind` is the node's kind. It can be any word, and renderers draw unknown
+  kinds as host steps.
+- `name` gives the argument that holds the step name: `name=0` for the first
+  argument, or `name=0.gate` for the `gate` property of an object argument.
+  Without `name`, the step name is opaque.
+
+The tag works on interface and type members, class methods, functions, and
+`const` arrow functions. The extractor reads it from the declaration the call
+resolves to, so for `ctx.agent(...)` where `ctx: AgentContext`, the tag must be
+on `AgentContext.agent`.
+
+Passing `step` to a function whose body it can't see is normally opaque. It
+isn't when the function returns an object with tagged methods, such as
+`createContext(step)`, because the tags already account for its steps.
+
+If the host also has its own way of defining workflows, tag that function with
+`@openworkflow-workflow`, giving argument paths for the spec (an object with
+`name` and `version`) and the workflow function:
+
+```ts
+/** @openworkflow-workflow spec=0 fn=0.run */
+export function defineAgentWorkflow(definition: {
+  name: string;
+  version: string;
+  run(ctx: AgentContext): Promise<void>;
+}) {
+  // ...
+}
+```
+
+The defaults, `spec=0 fn=1`, match OpenWorkflow's `defineWorkflow(spec, fn)`.
+
+## API
+
+```ts
+import {
+  extract,
+  matchSteps,
+  overlayFromSteps,
+  toDot,
+  toMermaid,
+} from "openworkflow-graph";
+
+const document = extract({
+  files: ["src/workflows/order.ts"],
+  tsconfig: "tsconfig.json", // optional
+  root: process.cwd(), // spans are relative to this
+});
+
+for (const diagnostic of document.diagnostics) {
+  console.error(diagnostic.level, diagnostic.message);
+}
+
+const [workflow] = document.workflows;
+const mermaid = toMermaid(workflow);
+const dot = toDot(document); // every workflow, with child workflow links
+```
+
+- `extract(options)` returns a `GraphDocument`. Problems go into
+  `diagnostics`; it doesn't throw for bad input. You can pass an existing
+  ts-morph `project` instead of `tsconfig`.
+- `toDot(input, options?)` and `toMermaid(input, options?)` take a whole
+  document, one workflow, or a bare `graph`. A document with several
+  workflows draws each in its own cluster, with a dashed `runs` edge from each
+  `runWorkflow` step to the child's start node. Options: `overlay`, `collapse`
+  (`true` or a list of subgraph ids), `maxLabelLength` (default 60), and
+  `direction` (`"TD"` or `"LR"`).
+- `collapseSubgraphs(graph, ids?)` replaces helper subgraphs with single `call`
+  nodes and reroutes their edges.
+- `opaqueCount(document)` totals the opaque nodes.
+
+The renderers only read the JSON, so a host can store the document and render
+it later without the source.
+
+### Showing a Run
+
+`matchSteps(workflow, stepNames)` maps the step names a run recorded onto the
+graph's nodes. It returns `{ matched: [{ stepName, node, ambiguous }],
+unmatched }`. An exact name beats a name with OpenWorkflow's `:1`, `:2`
+repeat suffix removed, which beats a pattern. Among patterns, the one with more
+literal text wins.
+
+`overlayFromSteps(workflow, stepNames, { parked? })` builds the overlay the
+renderers take. It marks the start node and every matched node as visited, and
+the last match as `current`, or as `parked` when the run is sleeping or
+waiting for a signal:
+
+```ts
+const overlay = overlayFromSteps(workflow, ["charge-card", "reserve:a"], {
+  parked: false,
+});
+const svgSource = toDot(workflow, { overlay });
+```
+
+You can also build `{ visited, current, parked }` yourself from node ids. For
+a multi-workflow document, set `overlay.workflow` to the workflow's name.
+
+## JSON Output
+
+```ts
+interface GraphDocument {
+  schemaVersion: 1;
+  workflows: {
+    name: string | null; // null when the name isn't a literal
+    version?: string;
+    file: string; // relative to root, with / separators
+    span: SourceSpan;
+    graph: { nodes: GraphNode[]; edges: GraphEdge[]; subgraphs: Subgraph[] };
+    stats: {
+      nodes: number;
+      edges: number;
+      steps: number;
+      opaque: number;
+      opaqueNames: number;
+    };
+  }[];
+  diagnostics: {
+    level: "error" | "warning";
+    message: string;
+    span?: SourceSpan;
+  }[];
+}
+```
+
+- **Nodes** have an `id`, a `type` (`start`, `end`, `step`, `branch`, `loop`,
+  `fork`, `join`, `catch`, `finally`, `return`, `throw`, `opaque`, or `call`
+  for a collapsed subgraph), a `label`, and a `span` of
+  `{ file, line, column, endLine, endColumn }`, counted from 1. Step nodes add
+  `kind` and `name: { type: "literal" | "pattern" | "opaque", text, patterns }`.
+  `runWorkflow` steps add `workflow: { name, span? }`, host steps add `callee`,
+  and opaque nodes add `reason`. A node inside a helper has `subgraph` set.
+- **Edges** have `from`, `to`, a `kind` (`next`, `branch`, `loop`, `back`,
+  `exit`, `fork`, `join`, `error`), and an optional `label`, which is the
+  condition's source text.
+- **Subgraphs** are inlined helper calls:
+  `{ id, kind: "call", label, parent?, span, definition }`, where `span` is the
+  call site and `definition` is the function.
+
+The TypeScript types are exported from the package. The JSON Schema is at
+`openworkflow-graph/schema.json`.
+
+## Limitations
+
+- Promises that are started without being awaited (`const a = step.run(...)`
+  and later `await a`) are drawn in the order they're written, not as
+  parallel.
+- A `return` inside `try` or `catch` doesn't route through `finally`.
+- Steps in a `while` condition are drawn once, before the loop. Steps in a
+  `for` update expression become opaque.
+- A `@openworkflow-step` tag on an interface method isn't found when the call
+  goes through a class that implements the interface. Tag the declaration the
+  call resolves to.
+- Helpers are inlined at every call site, so a helper called from three places
+  appears three times.
+
+## Supported Versions
+
+| openworkflow-graph | openworkflow       |
+| ------------------ | ------------------ |
+| 0.1.x              | `>=0.12.0 <0.13.0` |
+
+The extractor only reads source code, so `openworkflow` isn't a dependency or a
+peer dependency. It recognises the API by shape: `defineWorkflow` and
+`ow.defineWorkflow` calls, and calls on a value whose type is OpenWorkflow's
+`StepApi`. If the `openworkflow` types can't be resolved, it falls back to the
+`step` parameter of the workflow function and whatever that is passed to. The
+tests run against `openworkflow` 0.12.
+
+## Development
+
+```bash
+npm ci
+npm run ci   # format, lint, typecheck, build, test
+```
+
+Each construct has a fixture under `test/fixtures`. Its JSON, DOT and Mermaid
+output are snapshotted in `test/__snapshots__`, and both renderings are
+checked:
+
+- **DOT** is laid out with [`@viz-js/viz`](https://github.com/mdaines/viz-js)
+  (Graphviz compiled to WebAssembly), and also with `dot -Tsvg` if Graphviz is
+  installed. Without it, those tests are skipped with a warning.
+- **Mermaid** is parsed with `mermaid.parse()` from the official `mermaid`
+  package. `@mermaid-js/parser` doesn't cover flowcharts yet, and Mermaid needs
+  a DOM to sanitize labels, so the tests install a `jsdom` window before
+  loading it.
+
+## License
+
+MIT
