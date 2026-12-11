@@ -1,0 +1,73 @@
+{
+  "name": "openworkflow-graph",
+  "version": "0.1.0",
+  "description": "Static flow graphs for OpenWorkflow workflows: extract steps, branches, loops and parallel fan-out from source, and render them as Graphviz DOT or Mermaid",
+  "keywords": [
+    "durable execution",
+    "durable workflow",
+    "flowchart",
+    "graphviz",
+    "mermaid",
+    "openworkflow",
+    "static analysis",
+    "workflow"
+  ],
+  "homepage": "https://github.com/cliftonc/openworkflow-graph#readme",
+  "bugs": "https://github.com/cliftonc/openworkflow-graph/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cliftonc/openworkflow-graph.git"
+  },
+  "license": "MIT",
+  "author": "Clifton Cunningham",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema.json": "./schema/openworkflow-graph.schema.json"
+  },
+  "bin": {
+    "openworkflow-graph": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "!*.tsbuildinfo"
+  ],
+  "scripts": {
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "ci": "npm run format && npm run lint && npm run typecheck && npm run build && npm test",
+    "clean": "rm -rf dist",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "lint": "oxlint .",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ts-morph": "^28.0.0"
+  },
+  "devDependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^6.1.2",
+    "@tsconfig/node22": "^22.0.8",
+    "@tsconfig/strictest": "^2.0.9",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^24.19.5",
+    "@viz-js/viz": "^3.32.0",
+    "ajv": "^8.20.0",
+    "jsdom": "^31.2.0",
+    "mermaid": "^12.4.1",
+    "openworkflow": "^0.12.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-packagejson": "^3.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
