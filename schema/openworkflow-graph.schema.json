@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cliftonc/openworkflow-graph/schema/openworkflow-graph.schema.json",
+  "title": "openworkflow-graph document",
+  "description": "Flow graphs statically extracted from OpenWorkflow workflow definitions.",
+  "type": "object",
+  "required": ["schemaVersion", "workflows", "diagnostics"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "workflows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/workflow" }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    }
+  },
+  "$defs": {
+    "span": {
+      "description": "A source position; lines and columns start at 1.",
+      "type": "object",
+      "required": ["file", "line", "column", "endLine", "endColumn"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1 },
+        "endColumn": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["level", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "enum": ["error", "warning"] },
+        "message": { "type": "string" },
+        "span": { "$ref": "#/$defs/span" }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "required": ["name", "file", "span", "graph", "stats"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "version": { "type": "string" },
+        "file": { "type": "string" },
+        "span": { "$ref": "#/$defs/span" },
+        "graph": { "$ref": "#/$defs/graph" },
+        "stats": {
+          "type": "object",
+          "required": ["nodes", "edges", "steps", "opaque", "opaqueNames"],
+          "additionalProperties": false,
+          "properties": {
+            "nodes": { "type": "integer", "minimum": 0 },
+            "edges": { "type": "integer", "minimum": 0 },
+            "steps": { "type": "integer", "minimum": 0 },
+            "opaque": { "type": "integer", "minimum": 0 },
+            "opaqueNames": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": ["nodes", "edges", "subgraphs"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+        "subgraphs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/subgraph" }
+        }
+      }
+    },
+    "stepName": {
+      "type": "object",
+      "required": ["type", "text", "patterns"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["literal", "pattern", "opaque"] },
+        "text": { "type": "string" },
+        "patterns": {
+          "description": "Literal names, or globs where * matches any text. Empty for opaque names.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "label", "span"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "enum": [
+            "start",
+            "end",
+            "step",
+            "branch",
+            "loop",
+            "fork",
+            "join",
+            "catch",
+            "finally",
+            "return",
+            "throw",
+            "opaque",
+            "call"
+          ]
+        },
+        "kind": {
+          "description": "For steps: run, runWorkflow, sleep, sendSignal, waitForSignal, or a host kind from @openworkflow-step.",
+          "type": "string"
+        },
+        "label": { "type": "string" },
+        "name": { "$ref": "#/$defs/stepName" },
+        "workflow": {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": ["string", "null"] },
+            "span": { "$ref": "#/$defs/span" }
+          }
+        },
+        "callee": { "type": "string" },
+        "reason": { "type": "string" },
+        "subgraph": { "type": "string" },
+        "span": { "$ref": "#/$defs/span" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "kind": {
+          "enum": [
+            "next",
+            "branch",
+            "loop",
+            "back",
+            "exit",
+            "fork",
+            "join",
+            "error"
+          ]
+        },
+        "label": { "type": "string" }
+      }
+    },
+    "subgraph": {
+      "type": "object",
+      "required": ["id", "kind", "label", "span", "definition"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "const": "call" },
+        "label": { "type": "string" },
+        "parent": { "type": "string" },
+        "span": { "$ref": "#/$defs/span" },
+        "definition": { "$ref": "#/$defs/span" }
+      }
+    }
+  }
+}
