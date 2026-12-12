@@ -4,11 +4,18 @@ Static flow graphs for [OpenWorkflow](https://openworkflow.dev) workflows. It
 reads your workflow source with the TypeScript compiler, finds each
 `defineWorkflow(...)`, and turns the function body into a graph of its durable
 steps: the branches, loops, parallel fan-out and error handling between them.
-It writes the graph as JSON, Graphviz DOT, or Mermaid.
+It writes the graph as JSON, Graphviz DOT, or Mermaid, and has a React
+component that draws it interactively.
 
 Nothing runs. The graph comes from the source alone, so you can draw a
 workflow in a README, review how a change reshapes it in CI, or show a live run
-on top of it by matching the run's recorded step names to the graph's nodes.
+on top of it by matching the run's recorded step attempts to the graph's nodes.
+
+**[Live demo →](https://openworkflow-graph.infinitesoftwarefactory.com/)**
+Five example workflows with their source, all three renderers, and scripted
+live runs you can play, pause and scrub.
+
+[![A live run of the order-fulfilment example: steps light up in the graph as the run moves, and the matching source line is highlighted](https://raw.githubusercontent.com/cliftonc/openworkflow-graph/main/docs/live-run.gif)](https://openworkflow-graph.infinitesoftwarefactory.com/)
 
 > [!NOTE]
 > This is a 0.x release. The JSON output is versioned (`schemaVersion: 1`), but
@@ -359,6 +366,8 @@ const dot = toDot(document); // every workflow, with child workflow links
   nodes and reroutes their edges.
 - `opaqueCount(document)` totals the opaque nodes, and
   `opaqueNameCount(document)` the steps with an opaque name.
+- `matchSteps`, `overlayFromSteps` and `overlayFromAttempts` put a run on the
+  graph. See [Showing a Run](#showing-a-run) and [Live Runs](#live-runs).
 
 The renderers only read the JSON, so a host can store the document and render
 it later without the source.
@@ -371,8 +380,10 @@ graphs in a browser or a dashboard, import from the subpaths that don't:
 | Import                      | Exports                                                                   |
 | --------------------------- | ------------------------------------------------------------------------- |
 | `openworkflow-graph/match`  | `matchSteps`, `overlayFromSteps`, and their types                         |
+| `openworkflow-graph/live`   | `overlayFromAttempts`, `errorMessage`, `worseStatus`, and their types     |
 | `openworkflow-graph/render` | `toDot`, `toMermaid`, `collapseSubgraphs`, `RenderInput`, `RenderOptions` |
 | `openworkflow-graph/schema` | `SCHEMA_VERSION` and the document types (`GraphDocument`, `GraphNode`, …) |
+| `openworkflow-graph/react`  | `WorkflowGraph`, `layoutGraph`, `nodeSize`, `WORKFLOW_GRAPH_CSS`          |
 
 ```ts
 import { overlayFromSteps } from "openworkflow-graph/match";
@@ -380,9 +391,12 @@ import { toMermaid } from "openworkflow-graph/render";
 import type { GraphDocument } from "openworkflow-graph/schema";
 ```
 
-None of them imports anything outside the package. A test walks the built
-files' imports to keep it that way, and loads them in Node.js with `ts-morph`
-and `typescript` made unresolvable.
+The first four import nothing outside the package. `openworkflow-graph/react`
+imports only its optional peer dependencies (see
+[React Component](#react-component)). A test walks the built files' imports to
+keep it that way, and loads the first four in Node.js with `ts-morph` and
+`typescript` made unresolvable. The package is marked `"sideEffects": false`,
+so a bundler drops whatever you don't import.
 
 ### Showing a Run
 
@@ -431,6 +445,160 @@ const svgSource = toDot(workflow, { overlay });
 
 You can also build `{ visited, current, parked }` yourself from node ids. For
 a multi-workflow document, set `overlay.workflow` to the workflow's name.
+
+### Live Runs
+
+`overlayFromAttempts(workflow, attempts, run?, options?)` builds the overlay
+from what an OpenWorkflow backend has stored for a run, so each node shows a
+status instead of only being lit:
+
+```ts
+import { overlayFromAttempts } from "openworkflow-graph/live";
+
+const run = await backend.getWorkflowRun({ workflowRunId });
+const attempts = await backend.listStepAttempts({ workflowRunId });
+const overlay = overlayFromAttempts(workflow, attempts.data, run ?? undefined);
+const mermaid = toMermaid(workflow, { overlay });
+```
+
+`attempts` are `AttemptRecord`s, the fields of OpenWorkflow's `StepAttempt`
+that are read: `stepName`, `kind`, `status`, and optionally `stepIndex`,
+`context`, `error`, `childWorkflowRunId`, `startedAt`, `finishedAt` and
+`createdAt`. Rows from `listStepAttempts()` fit as they are. Dates can be
+`Date`s or ISO strings, so the rows survive a JSON round trip through an API.
+`run` is a `RunRecord`, `{ status, error? }`. Attempts are put in order by
+`stepIndex`, then `createdAt`, then the order given.
+
+Each step name's attempts are matched to a node as in `matchSteps`, and the
+node gets a state in `overlay.states`, keyed by node id:
+
+```ts
+interface NodeRunState {
+  status: NodeStatus;
+  attempts: number; // step attempts, retries included
+  runs: number; // distinct step names: loop iterations, fan-out items
+  succeeded: number; // how many of those names have succeeded
+  detail?: string; // the error, "until <time>", or "signal <name>"
+  startedAt?: string; // ISO, the first attempt's start
+  finishedAt?: string; // ISO, once every attempt has finished
+  childRunIds?: readonly string[]; // of runWorkflow steps
+}
+```
+
+| Status      | When                                                             |
+| ----------- | ---------------------------------------------------------------- |
+| `succeeded` | the name's latest attempt is `succeeded` or `completed`          |
+| `running`   | the latest attempt hasn't finished                               |
+| `retrying`  | the latest attempt failed and the run is still going             |
+| `failed`    | the latest attempt failed and the run is over, or no `run` given |
+| `sleeping`  | an unfinished `sleep` attempt                                    |
+| `waiting`   | an unfinished `signal-wait` attempt                              |
+| `canceled`  | an unfinished attempt in a canceled run                          |
+
+When several names land on one node, as with a fan-out's items or a loop's
+iterations, the node takes the most pressing status, in the order `failed`,
+`retrying`, `running`, `waiting`, `sleeping`, `canceled`, `succeeded`
+(`worseStatus(a, b)` is that comparison), and the counts add up. Attempts that
+match no node are left out.
+
+The rest of the overlay is filled in too. `visited` is the path, as in
+`overlayFromSteps`, and once the run has succeeded it continues from the last
+step to the nearest `end` or `return`. `current` is the last step when it is
+`running` or `retrying`, `parked` when it is `sleeping` or `waiting`.
+`overlay.run` is `{ status, error? }`, drawn on the start node.
+
+The renderers draw a state as a colour and a badge line under the label, such
+as `✓ ×3`, `▶ 2/5 done`, `↻ retrying (2 attempts)` or `✕ failed`, followed by
+the detail. With `collapse`, a collapsed helper shows the most pressing state
+of the steps inside it.
+
+`options`:
+
+- `kindOf(attempt)` returns the graph kind to prefer when matching an attempt.
+  The default maps OpenWorkflow's kinds to the graph's: `function` to `run`,
+  `workflow` to `runWorkflow`, `signal-send` to `sendSignal`, `signal-wait` to
+  `waitForSignal`. A host whose [tagged steps](#host-steps-openworkflow-step)
+  all record through `step.run` arrives as `function` every time, so it should
+  return its own kind (`agent`, `bash`, …) from whatever it stores with the
+  attempt, or `undefined` to match by name alone.
+- `workflow` sets `overlay.workflow`, for a multi-workflow document when the
+  first argument is a bare graph.
+
+Call it again with fresh attempts to redraw a run as it moves. It is a pure
+function of its arguments, so polling once a second is fine.
+
+`errorMessage(error)` turns a serialized error into one line, the way the
+overlay does for `detail`.
+
+### React Component
+
+`openworkflow-graph/react` draws a graph with
+[React Flow](https://reactflow.dev), laid out by
+[ELK](https://github.com/kieler/elkjs): a card per step, a pill per branch,
+loop, fork and join, a frame per helper and per workflow, and the overlay as
+status colours, badges and a highlighted path.
+
+```bash
+npm install react react-dom @xyflow/react elkjs
+```
+
+These are optional peer dependencies (`react` and `react-dom` 18 or later,
+`@xyflow/react` 12 or later, `elkjs` 0.9 or later). Nothing else in the package
+loads them, so you only need them if you import this entry point.
+
+```tsx
+import "@xyflow/react/dist/style.css";
+import { overlayFromAttempts } from "openworkflow-graph/live";
+import { WorkflowGraph } from "openworkflow-graph/react";
+
+function RunView({ document, workflow, attempts, run }) {
+  const overlay = overlayFromAttempts(workflow, attempts, run);
+  return (
+    <div style={{ height: 600 }}>
+      <WorkflowGraph graph={document} overlay={overlay} />
+    </div>
+  );
+}
+```
+
+Import React Flow's stylesheet yourself, once. The component's own CSS is
+added to the document in a `<style id="owg-styles">` element the first time it
+renders. The component fills its parent, so give the parent a height.
+
+| Prop                                                  | Default | Description                                                                  |
+| ----------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `graph`                                               |         | a `GraphDocument`, one workflow, or a bare `graph`                           |
+| `overlay`                                             |         | from `overlayFromAttempts` or `overlayFromSteps`                             |
+| `direction`                                           | `"TD"`  | `"TD"` or `"LR"`                                                             |
+| `collapse`                                            | `false` | `true`, or a list of subgraph ids, to draw helpers as single nodes           |
+| `selectedId`                                          |         | the rendered id of the node to mark selected                                 |
+| `onNodeClick`, `onNodeMouseEnter`, `onNodeMouseLeave` |         | called with `(node, id, event)`: the `GraphNode`, its rendered id, the event |
+| `followActive`                                        | `true`  | pan to the running, parked or failed node when it leaves the view            |
+| `minimap`, `controls`                                 | `true`  | show the minimap and the zoom buttons                                        |
+| `onLayoutError`                                       |         | called if the layout fails; without it the error goes to `console.error`     |
+| `className`, `style`                                  |         | for the root element                                                         |
+
+A rendered id is the node's id for a single workflow (`n3`), and prefixed with
+the workflow's position in a document with several (`w1_n3`).
+
+The layout depends on `graph`, `direction` and `collapse`, and nothing else.
+A new `overlay` restyles the nodes whose state changed and leaves the rest
+alone, so it is cheap to pass a fresh one every second. Keep `graph` the same
+object between renders, though: a new object, such as one parsed from JSON on
+every render, is laid out again. ELK is about 1.5 MB and is loaded with a
+dynamic `import()` on the first layout, so a bundler puts it in its own chunk.
+
+Colours are CSS variables on `.owg-root` (`--owg-ok`, `--owg-run`,
+`--owg-fail`, `--owg-border`, …), and every class is prefixed `owg-`. Override
+them in your own stylesheet. `WORKFLOW_GRAPH_CSS` is the stylesheet as a
+string, for server rendering or a shadow root.
+
+`layoutGraph(input, { direction?, collapse? })` is the layout on its own, for
+drawing with something else. It resolves to
+`{ groups, nodes, edges, width, height, direction }`: node and group boxes are
+relative to their `parent`, edge `points` are absolute, and each workflow of a
+document is laid out separately and placed after the workflow that runs it.
+`nodeSize(node)` is the box a node is given.
 
 ## JSON Output
 
@@ -496,9 +664,9 @@ change it.
 
 ## Supported Versions
 
-| openworkflow-graph | openworkflow       |
-| ------------------ | ------------------ |
-| 0.1.x              | `>=0.12.0 <0.13.0` |
+| openworkflow-graph | openworkflow       | Node.js   |
+| ------------------ | ------------------ | --------- |
+| 0.1.x              | `>=0.12.0 <0.13.0` | `>=22.12` |
 
 The extractor only reads source code, so `openworkflow` isn't a dependency or a
 peer dependency. It recognises the API by shape: `defineWorkflow` and
@@ -506,6 +674,13 @@ peer dependency. It recognises the API by shape: `defineWorkflow` and
 `StepApi`. If the `openworkflow` types can't be resolved, it falls back to the
 `step` parameter of the workflow function and whatever that is passed to. The
 tests run against `openworkflow` 0.12.
+
+`overlayFromAttempts` reads OpenWorkflow's `StepAttempt` and `WorkflowRun` rows
+by field name, so it follows the same versions. The browser-safe entry points
+use ES2023 array methods (`toSorted`, `toReversed`), which every current
+browser has. The React component's peer ranges are under
+[React Component](#react-component); the tests run against React 19,
+`@xyflow/react` 13 and `elkjs` 0.12.
 
 ## Development
 
@@ -525,6 +700,30 @@ checked:
   package. `@mermaid-js/parser` doesn't cover flowcharts yet, and Mermaid needs
   a DOM to sanitize labels, so the tests install a `jsdom` window before
   loading it.
+
+The React layout is tested without a browser (`test/react-layout.test.ts`,
+`test/react-elements.test.ts`): ELK runs in Node.js, and the step from a layout
+and an overlay to React Flow's nodes and edges is a plain function.
+
+### Demo Site
+
+`site/` is a separate, private Vite app that shows the package off
+([live](https://openworkflow-graph.infinitesoftwarefactory.com/)): example
+workflows, the three renderers, and scripted live runs. It isn't part of the
+npm package. It uses the build in `dist` through a `file:..` dependency, so
+build the package first:
+
+```bash
+npm run build          # in the repository root; again after changing src/
+cd site
+npm install
+npm run dev            # extracts site/examples, then starts Vite
+npm run build          # the production build, into site/dist
+```
+
+`npm run extract` runs the real extractor over `site/examples/*.ts` and writes
+`site/src/generated/examples.json`, which is all the browser loads. Graphviz,
+Mermaid and ELK are loaded on demand, each in its own chunk.
 
 ## License
 

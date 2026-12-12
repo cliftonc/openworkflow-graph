@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>openworkflow-graph — see your durable workflows</title>
+    <meta
+      name="description"
+      content="Static flow graphs for OpenWorkflow: extracted from TypeScript at build time, rendered as Graphviz or Mermaid, and lit up live from a run's step attempts."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23151226'/%3E%3Ccircle cx='9' cy='9' r='4' fill='%2334d399'/%3E%3Ccircle cx='23' cy='16' r='4' fill='%23fbbf24'/%3E%3Ccircle cx='9' cy='23' r='4' fill='%23a78bfa'/%3E%3Cpath d='M12 10.5 20 14.5M12 21.5 20 17.5' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="#">
+        <span class="mark" aria-hidden="true"
+          ><i style="--c: #10b981"></i><i style="--c: #f59e0b"></i
+          ><i style="--c: #8b5cf6"></i
+        ></span>
+        openworkflow-graph
+      </a>
+      <span class="tag">v0.1</span>
+      <span class="spacer"></span>
+      <nav class="toplinks">
+        <a href="#app">Examples</a>
+        <a href="#how">How it works</a>
+        <a href="https://openworkflow.dev">OpenWorkflow</a>
+        <a href="https://github.com/cliftonc/openworkflow-graph">GitHub</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>
+          See your durable workflows.
+          <span class="grad">Then watch them run.</span>
+        </h1>
+        <p class="lede">
+          Static flow graphs for
+          <a href="https://openworkflow.dev">OpenWorkflow</a>. It reads your
+          workflow TypeScript at build time and draws every step, branch, loop,
+          fan-out and <code>catch</code>. At runtime, feed it a run's step
+          attempts and the same graph lights up.
+        </p>
+        <div class="install" id="install">
+          <div class="install-tabs" role="tablist">
+            <button type="button" data-pm="npm" aria-selected="true">
+              npm
+            </button>
+            <button type="button" data-pm="pnpm">pnpm</button>
+            <button type="button" data-pm="bun">bun</button>
+            <span class="spacer"></span>
+            <button type="button" class="copy" id="copy-install" title="Copy">
+              copy
+            </button>
+          </div>
+          <pre><code id="install-cmd"><span class="pm">npm</span> i -D openworkflow-graph</code></pre>
+        </div>
+      </div>
+      <ul class="points">
+        <li style="--c: #10b981">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+            />
+          </svg>
+          <span
+            ><b>Build time</b> – graphs are JSON from the compiler. Nothing
+            runs.</span
+          >
+        </li>
+        <li style="--c: #f59e0b">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3h7v7H3z" />
+            <path d="M14 14h7v7h-7z" />
+            <path d="M7 10v4a3 3 0 0 0 3 3h4" />
+          </svg>
+          <span
+            ><b>Three renderers</b> – React Flow, Graphviz DOT and Mermaid, from
+            one document.</span
+          >
+        </li>
+        <li style="--c: #8b5cf6">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          <span
+            ><b>Live overlay</b> – pass <code>listStepAttempts()</code> rows and
+            redraw as the run moves.</span
+          >
+        </li>
+        <li style="--c: #0ea5e9">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m16 18 6-6-6-6" />
+            <path d="m8 6-6 6 6 6" />
+          </svg>
+          <span
+            ><b>Click to source</b> – every node keeps its span; select one to
+            see the line that made it.</span
+          >
+        </li>
+      </ul>
+    </section>
+
+    <main id="app">
+      <div class="picker">
+        <div class="picker-label">
+          <span>Example workflows</span>
+          <span class="picker-hint"
+            >pick one — its source, graph and live runs open below</span
+          >
+        </div>
+        <nav
+          class="examples"
+          id="examples"
+          aria-label="Example workflows"
+          role="tablist"
+        ></nav>
+      </div>
+      <section class="workbench">
+        <div class="panel code-panel">
+          <div class="tabs" id="tabs" role="tablist"></div>
+          <div class="panel-body" id="panel-body"></div>
+          <div class="panel-foot" id="stats"></div>
+        </div>
+
+        <div
+          class="splitter"
+          id="splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the code and graph columns"
+          tabindex="0"
+        ></div>
+
+        <div class="panel graph-panel">
+          <div class="toolbar">
+            <div class="seg" id="mode">
+              <button data-v="definition">Definition</button>
+              <button data-v="live">Live run</button>
+            </div>
+            <div class="seg" id="renderer">
+              <button data-v="flow">Interactive</button>
+              <button data-v="dot">Graphviz</button>
+              <button data-v="mermaid">Mermaid</button>
+            </div>
+            <div class="seg" id="direction">
+              <button data-v="TD" title="Top to bottom">↓</button>
+              <button data-v="LR" title="Left to right">→</button>
+            </div>
+            <label class="toggle" id="collapse-wrap"
+              ><input type="checkbox" id="collapse" /> Collapse helpers</label
+            >
+            <span class="spacer"></span>
+            <button class="icon" id="fit" title="Fit to view">⤢</button>
+            <button class="icon" id="download" title="Download SVG">⤓</button>
+          </div>
+
+          <div class="canvas" id="canvas">
+            <div class="viewport" id="viewport"></div>
+            <div class="flow" id="flow"></div>
+            <div class="tooltip" id="tooltip" hidden></div>
+            <div class="loading" id="loading" hidden>rendering…</div>
+          </div>
+
+          <div class="live" id="live">
+            <div class="scenarios" id="scenarios"></div>
+            <p class="blurb" id="blurb"></p>
+            <div class="transport">
+              <button class="icon" id="restart" title="Restart">⏮</button>
+              <button class="icon" id="back" title="Step back">◀</button>
+              <button class="play" id="play" title="Play / pause">▶</button>
+              <button class="icon" id="fwd" title="Step forward">▶︎▏</button>
+              <input type="range" id="scrub" min="0" value="0" />
+              <span class="clock" id="clock"></span>
+              <span class="pill" id="run-status"></span>
+            </div>
+            <div class="event-note" id="note"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="how" id="how">
+      <h2>Three calls, two moments</h2>
+      <div class="steps">
+        <article>
+          <span class="n">1</span>
+          <h3>Extract at build time</h3>
+          <p>
+            The extractor uses the TypeScript compiler (ts-morph). Run it in CI
+            or your build and store the JSON next to your bundle.
+          </p>
+          <pre><code>npx openworkflow-graph extract \
+  src/workflows/*.ts \
+  --max-opaque 0 \
+  --out workflow-graphs.json</code></pre>
+        </article>
+        <article>
+          <span class="n">2</span>
+          <h3>Render anywhere</h3>
+          <p>
+            The renderers only read the JSON. They're browser-safe: no ts-morph
+            and no Node built-ins.
+          </p>
+          <pre><code>import { toMermaid, toDot }
+  from "openworkflow-graph/render";
+
+const mmd = toMermaid(doc, {
+  direction: "LR",
+  collapse: true,
+});</code></pre>
+        </article>
+        <article>
+          <span class="n">3</span>
+          <h3>Overlay a live run</h3>
+          <p>
+            Hand it the rows your backend already has. Poll, rebuild the
+            overlay, and redraw.
+          </p>
+          <pre><code>import { overlayFromAttempts }
+  from "openworkflow-graph/live";
+
+const { data } = await backend
+  .listStepAttempts({ workflowRunId });
+const run = await backend
+  .getWorkflowRun({ workflowRunId });
+const overlay =
+  overlayFromAttempts(graph, data, run);
+toDot(doc, { overlay });</code></pre>
+        </article>
+      </div>
+
+      <h2>Legend</h2>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <footer>
+      MIT · built for <a href="https://openworkflow.dev">OpenWorkflow</a> ·
+      every graph on this page was extracted from the example source at build
+      time
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

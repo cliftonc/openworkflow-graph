@@ -1,0 +1,30 @@
+{
+  "name": "openworkflow-graph-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run extract && vite build",
+    "dev": "npm run extract && vite",
+    "extract": "node scripts/extract.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@viz-js/viz": "^3.32.0",
+    "@xyflow/react": "^13.1.0",
+    "elkjs": "^0.12.2",
+    "mermaid": "^12.4.1",
+    "openworkflow-graph": "file:..",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "openworkflow": "^0.12.0",
+    "shiki": "^4.6.1",
+    "vite": "^8.0.0"
+  }
+}

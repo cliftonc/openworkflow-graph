@@ -33,3 +33,24 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y graphviz
       - run: npm ci
       - run: npm run ci
+
+  site:
+    name: demo site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      # the site links the library with file:.., so it needs a built dist
+      - run: npm ci && npm run build
+      - run: npm ci
+        working-directory: site
+      - run: npm run typecheck
+        working-directory: site
+      - run: npm run build
+        working-directory: site
