@@ -139,6 +139,23 @@ build time and writes `site/src/generated/examples.json` (gitignored); the
 browser never loads ts-morph. `@viz-js/viz`, `mermaid` and ELK are dynamic
 imports and must stay separate chunks in the production build.
 
+## Releasing
+
+Publishing a GitHub Release publishes to npm (`.github/workflows/publish.yaml`).
+It uses npm trusted publishing over OIDC, so there is no token secret, and it
+attaches provenance.
+
+1. Bump the version: `npm version <patch|minor|major> --no-git-tag-version`,
+   commit, push to `main`.
+2. Create the release with a `v`-prefixed tag that matches `package.json`:
+   `gh release create v0.2.0 --generate-notes`. The workflow fails if they
+   differ. A prerelease version (`0.2.0-rc.1`) publishes under the `next`
+   dist-tag.
+
+The workflow runs `npm run ci` before publishing. The hosted demo site is
+deployed separately (a Fling at
+https://openworkflow-graph.infinitesoftwarefactory.com/), from `site/dist`.
+
 ## Housekeeping
 
 - Don't commit `dist/`, `site/dist/` or `site/src/generated/`.

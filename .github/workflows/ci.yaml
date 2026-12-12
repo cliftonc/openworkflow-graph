@@ -50,7 +50,9 @@ jobs:
       - run: npm ci && npm run build
       - run: npm ci
         working-directory: site
-      - run: npm run typecheck
-        working-directory: site
+      # build first: it extracts site/examples into src/generated, which the
+      # typecheck imports
       - run: npm run build
+        working-directory: site
+      - run: npm run typecheck
         working-directory: site
