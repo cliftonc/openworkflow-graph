@@ -147,9 +147,12 @@ describe("the npm tarball", () => {
       ["pack", "--dry-run", "--json", "--ignore-scripts"],
       { cwd: ROOT, encoding: "utf8" },
     );
-    const [packed] = JSON.parse(result.stdout) as [
-      { files: { path: string }[] },
-    ];
+    // npm 11 prints an array of packages, npm 12 an object keyed by name
+    type Packed = { files: { path: string }[] };
+    const output = JSON.parse(result.stdout) as
+      Packed[] | Record<string, Packed>;
+    const [packed] = Object.values(output);
+    if (!packed) throw new Error(`no npm pack output: ${result.stdout}`);
     const top = new Set(packed.files.map((f) => f.path.split("/")[0]));
     top.delete("dist"); // absent before the first build
     expect([...top].toSorted()).toEqual([
