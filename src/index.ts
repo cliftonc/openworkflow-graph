@@ -5,13 +5,26 @@ export {
   type ExtractOptions,
 } from "./extract.js";
 export {
+  errorMessage,
+  overlayFromAttempts,
+  type AttemptRecord,
+  type LiveOverlayOptions,
+  type RunRecord,
+} from "./live.js";
+export {
   matchSteps,
   overlayFromSteps,
   type MatchResult,
   type RecordedStep,
-  type RunOverlay,
   type StepMatch,
 } from "./match.js";
+export {
+  worseStatus,
+  type NodeRunState,
+  type NodeStatus,
+  type RunOverlay,
+  type RunState,
+} from "./overlay.js";
 export {
   collapseSubgraphs,
   toDot,

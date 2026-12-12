@@ -1,4 +1,10 @@
-import type { RunOverlay } from "../match.js";
+import { pushTo } from "../collections.js";
+import {
+  mergeNodeStates,
+  type NodeRunState,
+  type NodeStatus,
+  type RunOverlay,
+} from "../overlay.js";
 import type {
   Graph,
   GraphDocument,
@@ -37,9 +43,16 @@ export interface RenderUnit {
 
 /** A link from a `runWorkflow` node to the child workflow's start node. */
 export interface ChildLink {
+  /** Rendered (prefixed) node ids. */
   from: string;
   to: string;
+  /** The `prefix` of the unit each end belongs to. */
+  fromUnit: string;
+  toUnit: string;
 }
+
+/** Label lines are cut to this many characters unless `maxLabelLength` says otherwise. */
+export const DEFAULT_MAX_LABEL_LENGTH = 60;
 
 export function units(
   input: RenderInput,
@@ -95,20 +108,28 @@ function workflowTitle(workflow: WorkflowGraph): string {
 
 /** Links from `runWorkflow` nodes to child workflows in the same document. */
 export function childLinks(list: RenderUnit[]): ChildLink[] {
-  const starts = new Map<string, string>();
+  const starts = new Map<string, { id: string; unit: string }>();
   for (const unit of list) {
     const start = unit.graph.nodes.find((n) => n.type === "start");
     if (unit.name !== null && start && !starts.has(unit.name)) {
-      starts.set(unit.name, unit.prefix + start.id);
+      starts.set(unit.name, {
+        id: unit.prefix + start.id,
+        unit: unit.prefix,
+      });
     }
   }
   const links: ChildLink[] = [];
   for (const unit of list) {
     for (const node of unit.graph.nodes) {
       const child = node.workflow?.name;
-      const to = child ? starts.get(child) : undefined;
-      if (to) {
-        links.push({ from: unit.prefix + node.id, to });
+      const start = child ? starts.get(child) : undefined;
+      if (start) {
+        links.push({
+          from: unit.prefix + node.id,
+          to: start.id,
+          fromUnit: unit.prefix,
+          toUnit: start.unit,
+        });
       }
     }
   }
@@ -137,6 +158,19 @@ function mapOverlay(
   }
   if (overlay.workflow) {
     result.workflow = overlay.workflow;
+  }
+  if (overlay.run) {
+    result.run = overlay.run;
+  }
+  if (overlay.states) {
+    // a collapsed node shows the most pressing state of what it replaced
+    const states: Record<string, NodeRunState> = {};
+    for (const [id, state] of Object.entries(overlay.states)) {
+      const target = map(id);
+      const previous = states[target];
+      states[target] = previous ? mergeNodeStates(previous, state) : state;
+    }
+    result.states = states;
   }
   return result;
 }
@@ -273,23 +307,42 @@ export function nesting(graph: Graph): {
   const known = new Set(graph.subgraphs.map((s) => s.id));
   for (const node of graph.nodes) {
     const key = node.subgraph && known.has(node.subgraph) ? node.subgraph : "";
-    nodes.set(key, [...(nodes.get(key) ?? []), node]);
+    pushTo(nodes, key, node);
   }
   for (const subgraph of graph.subgraphs) {
     const key =
       subgraph.parent && known.has(subgraph.parent) ? subgraph.parent : "";
-    subgraphs.set(key, [...(subgraphs.get(key) ?? []), subgraph]);
+    pushTo(subgraphs, key, subgraph);
   }
   return { nodes, subgraphs };
 }
 
-/** The overlay state of a node, if any. */
+/** How the overlay draws a node: a live status, or the plain run path. */
+export type OverlayState = NodeStatus | "current" | "parked" | "visited";
+
+/** `visited` as a set, built once per overlay however many nodes ask. */
+const visitedSets = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+function isVisited(visited: readonly string[], id: string): boolean {
+  let set = visitedSets.get(visited);
+  if (!set) {
+    set = new Set(visited);
+    visitedSets.set(visited, set);
+  }
+  return set.has(id);
+}
+
+/** The overlay state of a node, if any. A live status wins. */
 export function overlayState(
   overlay: RunOverlay | undefined,
   id: string,
-): "current" | "parked" | "visited" | undefined {
+): OverlayState | undefined {
   if (!overlay) {
     return undefined;
+  }
+  const live = overlay.states?.[id];
+  if (live) {
+    return live.status;
   }
   if (overlay.current === id) {
     return "current";
@@ -297,7 +350,9 @@ export function overlayState(
   if (overlay.parked === id) {
     return "parked";
   }
-  return overlay.visited?.includes(id) ? "visited" : undefined;
+  return overlay.visited && isVisited(overlay.visited, id)
+    ? "visited"
+    : undefined;
 }
 
 /** Is the edge on the run's path (both ends reached)? */
@@ -311,10 +366,92 @@ export function edgeVisited(
   );
 }
 
-export const COLORS = {
+/** Extra label lines for a node's live state, e.g. `✓ ×3` or `↻ attempt 2`. */
+export function badgeLines(
+  overlay: RunOverlay | undefined,
+  node: GraphNode,
+  max: number,
+): string[] {
+  if (node.type === "start" && overlay?.run) {
+    const lines = [`● ${overlay.run.status}`];
+    if (overlay.run.error !== undefined) {
+      lines.push(overlay.run.error);
+    }
+    return lines.map((line) => truncate(line, max));
+  }
+  const state = overlay?.states?.[node.id];
+  if (!state) {
+    return [];
+  }
+  const lines = [badge(state)];
+  if (state.detail !== undefined) {
+    lines.push(state.detail);
+  }
+  return lines.map((line) => truncate(line, max));
+}
+
+function badge(state: NodeRunState): string {
+  const many = state.runs > 1;
+  const retries =
+    state.attempts > state.runs ? ` (${String(state.attempts)} attempts)` : "";
+  switch (state.status) {
+    case "succeeded":
+      return many ? `✓ ×${String(state.runs)}${retries}` : `✓${retries}`;
+    case "running":
+      return many
+        ? `▶ ${String(state.succeeded)}/${String(state.runs)} done`
+        : state.attempts > 1
+          ? `▶ attempt ${String(state.attempts)}`
+          : "▶ running";
+    case "retrying":
+      return `↻ retrying${retries}`;
+    case "failed":
+      return many
+        ? `✕ failed (${String(state.succeeded)}/${String(state.runs)} ok)`
+        : `✕ failed${retries}`;
+    case "sleeping":
+      return "⏸ sleeping";
+    case "waiting":
+      return "⏳ waiting";
+    case "canceled":
+      return "⊘ canceled";
+  }
+}
+
+/** Fill and border for each overlay state. */
+export const STATE_COLORS: Record<
+  OverlayState,
+  { fill: string; stroke: string }
+> = {
   visited: { fill: "#d1f2d9", stroke: "#2e7d32" },
   current: { fill: "#fff3b0", stroke: "#f57f17" },
   parked: { fill: "#ffe0b2", stroke: "#e65100" },
+  succeeded: { fill: "#d1f2d9", stroke: "#2e7d32" },
+  running: { fill: "#fff3b0", stroke: "#f57f17" },
+  retrying: { fill: "#f3e5f5", stroke: "#7b1fa2" },
+  failed: { fill: "#fdecea", stroke: "#c0392b" },
+  sleeping: { fill: "#e3f2fd", stroke: "#1565c0" },
+  waiting: { fill: "#e3f2fd", stroke: "#1565c0" },
+  canceled: { fill: "#eeeeee", stroke: "#616161" },
+};
+
+export const COLORS = {
   error: "#c0392b",
   muted: "#888888",
+  /** Edges between two nodes the run reached. */
+  visitedEdge: STATE_COLORS.visited.stroke,
+};
+
+/** States drawn with a thick border, and with a dashed one. */
+export const EMPHASIS: Record<OverlayState, "thick" | "dashed" | undefined> = {
+  visited: undefined,
+  succeeded: undefined,
+  current: "thick",
+  running: "thick",
+  failed: "thick",
+  parked: "dashed",
+  retrying: "dashed",
+  sleeping: "dashed",
+  waiting: "dashed",
+  canceled: undefined,
 };

@@ -1,11 +1,15 @@
 import type { GraphEdge, GraphNode, Subgraph } from "../schema.js";
 import {
+  badgeLines,
   COLORS,
+  DEFAULT_MAX_LABEL_LENGTH,
+  EMPHASIS,
   childLinks,
   edgeVisited,
   labelLines,
   nesting,
   overlayState,
+  STATE_COLORS,
   type RenderInput,
   type RenderOptions,
   type RenderUnit,
@@ -90,16 +94,16 @@ function renderNode(
   let penwidth: string | undefined;
   const state = overlayState(unit.overlay, node.id);
   if (state) {
-    const colors = COLORS[state];
+    const colors = STATE_COLORS[state];
     fillcolor = quote(colors.fill);
     color = quote(colors.stroke);
     if (!style.includes("filled")) {
       style.push("filled");
     }
-    if (state === "current") {
+    if (EMPHASIS[state] === "thick") {
       penwidth = "3";
     }
-    if (state === "parked") {
+    if (EMPHASIS[state] === "dashed") {
       style.push("dashed");
       penwidth = "2";
     }
@@ -108,7 +112,10 @@ function renderNode(
     color ??= quote(COLORS.muted);
   }
   return `${indent}${quote(unit.prefix + node.id)}${attributes({
-    label: label(labelLines(node, max)),
+    label: label([
+      ...labelLines(node, max),
+      ...badgeLines(unit.overlay, node, max),
+    ]),
     shape,
     style: style.length > 0 ? quote([...new Set(style)].join(",")) : undefined,
     fillcolor,
@@ -132,7 +139,7 @@ function renderEdge(unit: RenderUnit, edge: GraphEdge, max: number): string {
             ? "bold"
             : undefined,
       color: visited
-        ? quote(COLORS.visited.stroke)
+        ? quote(COLORS.visitedEdge)
         : edge.kind === "error"
           ? quote(COLORS.error)
           : undefined,
@@ -182,7 +189,7 @@ function renderContents(
  * edges from `runWorkflow` steps to the child workflows it contains.
  */
 export function toDot(input: RenderInput, options: RenderOptions = {}): string {
-  const max = options.maxLabelLength ?? 60;
+  const max = options.maxLabelLength ?? DEFAULT_MAX_LABEL_LENGTH;
   const list = units(input, options);
   const single = list.length === 1 && list[0]?.prefix === "";
   const name = single ? (list[0]?.name ?? "workflow") : "workflows";

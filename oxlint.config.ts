@@ -9,7 +9,7 @@ export default defineConfig({
   env: {
     node: true,
   },
-  ignorePatterns: ["dist"],
+  ignorePatterns: ["dist", "site/dist", "site/src/generated"],
   options: {
     denyWarnings: true,
     reportUnusedDisableDirectives: "error",
@@ -20,8 +20,18 @@ export default defineConfig({
   },
   overrides: [
     {
+      // stylesheets are imported for their side effect
+      files: ["site/src/**"],
+      rules: {
+        "import/no-unassigned-import": [
+          "error",
+          { allow: ["**/*.css", "@fontsource-variable/*"] },
+        ],
+      },
+    },
+    {
       // fixtures are workflow code written to exercise the extractor
-      files: ["test/fixtures/**"],
+      files: ["test/fixtures/**", "site/examples/**"],
       rules: { "eslint/no-unused-expressions": "allow" },
     },
   ],

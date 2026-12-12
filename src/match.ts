@@ -1,4 +1,6 @@
-import type { Graph, GraphNode, NodeType, WorkflowGraph } from "./schema.js";
+import type { RunOverlay } from "./overlay.js";
+import { visitedThrough } from "./paths.js";
+import type { Graph, GraphNode, WorkflowGraph } from "./schema.js";
 
 /**
  * A step a run recorded: its name, or its name and kind. A kind (e.g. the
@@ -24,18 +26,6 @@ export interface MatchResult {
   unmatched: string[];
 }
 
-/** What a run has done so far, for renderers to highlight. */
-export interface RunOverlay {
-  /** Node ids the run has passed through. */
-  visited?: readonly string[];
-  /** The node the run is executing now. */
-  current?: string;
-  /** The node the run is parked on (sleeping or waiting for a signal). */
-  parked?: string;
-  /** In a multi-workflow document, which workflow the ids belong to. */
-  workflow?: string;
-}
-
 function graphOf(input: Graph | WorkflowGraph): Graph {
   return "graph" in input ? input.graph : input;
 }
@@ -46,6 +36,39 @@ function patternToRegExp(pattern: string): RegExp {
     .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
     .join("[^]*");
   return new RegExp(`^${source}$`);
+}
+
+/** One of a step node's name patterns, prepared for matching. */
+interface Pattern {
+  text: string;
+  wildcards: number;
+  /** Literal characters: the pattern's length without its wildcards. */
+  literal: number;
+  /** Set when the pattern has wildcards. */
+  regexp?: RegExp;
+}
+
+/** A step node with its patterns compiled, once per `matchSteps` call. */
+interface Candidate {
+  node: GraphNode;
+  patterns: Pattern[];
+}
+
+function candidate(node: GraphNode): Candidate {
+  const patterns: Pattern[] = [];
+  for (const text of node.name?.patterns ?? []) {
+    const wildcards = text.split("*").length - 1;
+    const pattern: Pattern = {
+      text,
+      wildcards,
+      literal: text.length - wildcards,
+    };
+    if (wildcards > 0) {
+      pattern.regexp = patternToRegExp(text);
+    }
+    patterns.push(pattern);
+  }
+  return { node, patterns };
 }
 
 /**
@@ -61,30 +84,32 @@ function patternToRegExp(pattern: string): RegExp {
 type Score = [number, number, number, number];
 
 function score(
-  node: GraphNode,
+  { node, patterns }: Candidate,
   name: string,
+  /** `name` without OpenWorkflow's repeat suffix. */
+  base: string,
   kind: string | undefined,
 ): Score | undefined {
-  const patterns = node.name?.patterns ?? [];
-  // OpenWorkflow suffixes repeated names: fetch, fetch:1, fetch:2, …
-  const base = name.replace(/:\d+$/, "");
   const kindScore = kind !== undefined && node.kind === kind ? 1 : 0;
   let best: Score | undefined;
   for (const pattern of patterns) {
-    const wildcards = pattern.split("*").length - 1;
-    const literal = pattern.length - wildcards;
     let tier: number | undefined;
-    if (wildcards === 0) {
-      tier = pattern === name ? 3 : pattern === base ? 2 : undefined;
-    } else if (patternToRegExp(pattern).test(name)) {
+    if (!pattern.regexp) {
+      tier = pattern.text === name ? 3 : pattern.text === base ? 2 : undefined;
+    } else if (pattern.regexp.test(name)) {
       tier = 1;
-    } else if (base !== name && patternToRegExp(pattern).test(base)) {
+    } else if (base !== name && pattern.regexp.test(base)) {
       tier = 0;
     }
     if (tier !== undefined) {
-      const candidate: Score = [kindScore, tier, literal, -wildcards];
-      if (!best || compare(candidate, best) > 0) {
-        best = candidate;
+      const candidateScore: Score = [
+        kindScore,
+        tier,
+        pattern.literal,
+        -pattern.wildcards,
+      ];
+      if (!best || compare(candidateScore, best) > 0) {
+        best = candidateScore;
       }
     }
   }
@@ -113,16 +138,21 @@ export function matchSteps(
   input: Graph | WorkflowGraph,
   recorded: readonly RecordedStep[],
 ): MatchResult {
-  const steps = graphOf(input).nodes.filter((n) => n.type === "step");
+  const steps = graphOf(input)
+    .nodes.filter((n) => n.type === "step")
+    .map((node) => candidate(node));
   const matched: StepMatch[] = [];
   const unmatched: string[] = [];
   for (const entry of recorded) {
     const { name: stepName, kind } =
       typeof entry === "string" ? { name: entry, kind: undefined } : entry;
+    // OpenWorkflow suffixes repeated names: fetch, fetch:1, fetch:2, …
+    const base = stepName.replace(/:\d+$/, "");
     let best: Score | undefined;
     let nodes: GraphNode[] = [];
-    for (const node of steps) {
-      const s = score(node, stepName, kind);
+    for (const step of steps) {
+      const { node } = step;
+      const s = score(step, stepName, base, kind);
       if (!s) {
         continue;
       }
@@ -150,52 +180,6 @@ export function matchSteps(
   return { matched, unmatched };
 }
 
-/** Structural nodes a run passes through on its way between two steps. */
-const PASSABLE = new Set<NodeType>([
-  "branch",
-  "loop",
-  "fork",
-  "join",
-  "call",
-  "catch",
-  "finally",
-]);
-
-/**
- * The structural nodes on the shortest path from `from` to `to`, or
- * `undefined` when `to` can't be reached through structural nodes alone.
- * `from === to` asks for a cycle, e.g. a loop's next iteration.
- */
-function pathBetween(
-  outgoing: ReadonlyMap<string, string[]>,
-  types: ReadonlyMap<string, NodeType>,
-  from: string,
-  to: string,
-): string[] | undefined {
-  const previous = new Map<string, string>();
-  const queue: string[] = [from];
-  const seen = new Set<string>();
-  for (let i = 0; i < queue.length; i++) {
-    const id = queue[i] ?? "";
-    for (const next of outgoing.get(id) ?? []) {
-      if (next === to) {
-        const path: string[] = [];
-        for (let at = id; at !== from; at = previous.get(at) ?? from) {
-          path.unshift(at);
-        }
-        return path;
-      }
-      const type = types.get(next);
-      if (!seen.has(next) && type !== undefined && PASSABLE.has(type)) {
-        seen.add(next);
-        previous.set(next, id);
-        queue.push(next);
-      }
-    }
-  }
-  return undefined;
-}
-
 /**
  * Build a run overlay from the step attempts a run has recorded, in order.
  * The last step is `current`, or `parked` when the run is waiting on it.
@@ -215,34 +199,10 @@ export function overlayFromSteps(
 ): RunOverlay {
   const graph = graphOf(input);
   const { matched } = matchSteps(graph, stepNames);
-  const visited = new Set<string>();
-  const start = graph.nodes.find((n) => n.type === "start");
-  const outgoing = new Map<string, string[]>();
-  for (const edge of graph.edges) {
-    outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge.to]);
-  }
-  const types = new Map(graph.nodes.map((n) => [n.id, n.type]));
-  const anchors: string[] = start ? [start.id] : [];
-  for (const id of anchors) {
-    visited.add(id);
-  }
-  for (const match of matched) {
-    const target = match.node.id;
-    for (let i = anchors.length - 1; i >= 0; i--) {
-      const path = pathBetween(outgoing, types, anchors[i] ?? "", target);
-      if (path) {
-        for (const id of path) {
-          visited.add(id);
-        }
-        break;
-      }
-    }
-    anchors.push(target);
-    visited.add(target);
-  }
-  const last = matched.at(-1)?.node.id;
-  const overlay: RunOverlay = { visited: [...visited] };
-  if (last) {
+  const reached = matched.map((m) => m.node.id);
+  const overlay: RunOverlay = { visited: visitedThrough(graph, reached) };
+  const last = reached.at(-1);
+  if (last !== undefined) {
     if (options.parked) {
       overlay.parked = last;
     } else {
@@ -254,3 +214,10 @@ export function overlayFromSteps(
   }
   return overlay;
 }
+
+export type {
+  NodeRunState,
+  NodeStatus,
+  RunOverlay,
+  RunState,
+} from "./overlay.js";

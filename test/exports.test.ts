@@ -14,7 +14,7 @@ const pkg = JSON.parse(
 };
 
 /** Subpaths that must load in a browser: no ts-morph, no Node built-ins. */
-const BROWSER_SAFE = ["./match", "./render", "./schema"] as const;
+const BROWSER_SAFE = ["./live", "./match", "./render", "./schema"] as const;
 
 function entry(subpath: string): string {
   const target = pkg.exports[subpath];
@@ -30,13 +30,23 @@ if (!built) {
   console.warn("dist not found: skipping export checks (run `npm run build`)");
 }
 
+// groups: 1 `from "x"`, 2 `import "x"`, 3 `import("x")`
 const SPECIFIER =
   /(?:^|[\s;])(?:import|export)\s[^;]*?from\s*["']([^"']+)["']|(?:^|[\s;])import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/gm;
 
-/** Every module a built file loads, transitively: [files, bare specifiers]. */
-function importGraph(file: string): { files: string[]; external: string[] } {
+/**
+ * Every module a built file loads, transitively: the package's own files,
+ * and the bare specifiers, split by whether they load with the entry point
+ * (`external`) or only on demand through `import()` (`lazy`).
+ */
+function importGraph(file: string): {
+  files: string[];
+  external: string[];
+  lazy: string[];
+} {
   const files = new Set<string>();
   const external = new Set<string>();
+  const lazy = new Set<string>();
   const visit = (current: string) => {
     if (files.has(current)) {
       return;
@@ -46,8 +56,10 @@ function importGraph(file: string): { files: string[]; external: string[] } {
       const specifier = match[1] ?? match[2] ?? match[3] ?? "";
       if (specifier.startsWith(".")) {
         visit(path.resolve(path.dirname(current), specifier));
-      } else {
+      } else if (match[3] === undefined) {
         external.add(specifier);
+      } else {
+        lazy.add(specifier);
       }
     }
   };
@@ -55,6 +67,7 @@ function importGraph(file: string): { files: string[]; external: string[] } {
   return {
     files: [...files].map((f) => path.relative(ROOT, f)).toSorted(),
     external: [...external].toSorted(),
+    lazy: [...lazy].toSorted(),
   };
 }
 
@@ -62,6 +75,19 @@ describe.skipIf(!built)("browser-safe entry points", () => {
   it.each(BROWSER_SAFE)("%s imports nothing outside the package", (subpath) => {
     const graph = importGraph(entry(subpath));
     expect(graph.external).toEqual([]);
+    expect(graph.lazy).toEqual([]);
+    expect(graph.files.some((f) => f.includes("extract"))).toBe(false);
+  });
+
+  it("./react loads only its optional peers, never the extractor", () => {
+    const graph = importGraph(entry("./react"));
+    expect(graph.external).toEqual([
+      "@xyflow/react",
+      "react",
+      "react/jsx-runtime",
+    ]);
+    // ELK is ~1.5 MB: it must only ever load on demand
+    expect(graph.lazy).toEqual(["elkjs/lib/elk.bundled.js"]);
     expect(graph.files.some((f) => f.includes("extract"))).toBe(false);
   });
 
@@ -83,12 +109,14 @@ describe.skipIf(!built)("browser-safe entry points", () => {
           return next(specifier, context);
         },
       });
+      const live = await import("${pkg.name}/live");
       const match = await import("${pkg.name}/match");
       const render = await import("${pkg.name}/render");
       const schema = await import("${pkg.name}/schema");
       let blocked = false;
       try { await import("${pkg.name}"); } catch { blocked = true; }
       console.log(JSON.stringify({
+        live: Object.keys(live).toSorted(),
         match: Object.keys(match).toSorted(),
         render: Object.keys(render).toSorted(),
         schema: Object.keys(schema).toSorted(),
@@ -102,6 +130,7 @@ describe.skipIf(!built)("browser-safe entry points", () => {
       );
       expect(result.stderr).toBe("");
       expect(JSON.parse(result.stdout)).toEqual({
+        live: ["errorMessage", "overlayFromAttempts", "worseStatus"],
         match: ["matchSteps", "overlayFromSteps"],
         render: ["collapseSubgraphs", "toDot", "toMermaid"],
         schema: ["SCHEMA_VERSION"],
@@ -109,4 +138,25 @@ describe.skipIf(!built)("browser-safe entry points", () => {
       });
     },
   );
+});
+
+describe("the npm tarball", () => {
+  it("ships only the build, the JSON Schema and the package metadata", () => {
+    const result = spawnSync(
+      "npm",
+      ["pack", "--dry-run", "--json", "--ignore-scripts"],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+    const [packed] = JSON.parse(result.stdout) as [
+      { files: { path: string }[] },
+    ];
+    const top = new Set(packed.files.map((f) => f.path.split("/")[0]));
+    top.delete("dist"); // absent before the first build
+    expect([...top].toSorted()).toEqual([
+      "LICENSE.md",
+      "README.md",
+      "package.json",
+      "schema",
+    ]);
+  });
 });

@@ -1,11 +1,17 @@
+import { pushTo } from "../collections.js";
 import type { GraphNode, Subgraph } from "../schema.js";
 import {
+  badgeLines,
   COLORS,
+  DEFAULT_MAX_LABEL_LENGTH,
+  EMPHASIS,
+  type OverlayState,
   childLinks,
   edgeVisited,
   labelLines,
   nesting,
   overlayState,
+  STATE_COLORS,
   type RenderInput,
   type RenderOptions,
   type RenderUnit,
@@ -68,28 +74,49 @@ function brackets(node: GraphNode): [string, string] {
   }
 }
 
-const CLASS_DEFS: Record<string, string> = {
-  opaque: `fill:#f4f4f4,stroke:${COLORS.muted},stroke-dasharray:4 3`,
-  throw: `stroke:${COLORS.error},color:${COLORS.error}`,
-  host: "stroke-width:2px",
-  visited: `fill:${COLORS.visited.fill},stroke:${COLORS.visited.stroke}`,
-  current: `fill:${COLORS.current.fill},stroke:${COLORS.current.stroke},stroke-width:3px`,
-  parked: `fill:${COLORS.parked.fill},stroke:${COLORS.parked.stroke},stroke-width:2px,stroke-dasharray:5 3`,
-};
+function stateClass(state: OverlayState): string {
+  const colors = STATE_COLORS[state];
+  const emphasis = EMPHASIS[state];
+  const border =
+    emphasis === "thick"
+      ? ",stroke-width:3px"
+      : emphasis === "dashed"
+        ? ",stroke-width:2px,stroke-dasharray:5 3"
+        : "";
+  return `fill:${colors.fill},stroke:${colors.stroke}${border}`;
+}
 
-function nodeClass(unit: RenderUnit, node: GraphNode): string | undefined {
+/** A Mermaid class: its name and the `classDef` styles behind it. */
+interface NodeClass {
+  name: string;
+  styles: string;
+}
+
+const OPAQUE_CLASS: NodeClass = {
+  name: "opaque",
+  styles: `fill:#f4f4f4,stroke:${COLORS.muted},stroke-dasharray:4 3`,
+};
+const THROW_CLASS: NodeClass = {
+  name: "throw",
+  styles: `stroke:${COLORS.error},color:${COLORS.error}`,
+};
+/** Host steps declared with `@openworkflow-step`. */
+const HOST_CLASS: NodeClass = { name: "host", styles: "stroke-width:2px" };
+
+/** The class a node is drawn with: its overlay state, else its own look. */
+function nodeClass(unit: RenderUnit, node: GraphNode): NodeClass | undefined {
   const state = overlayState(unit.overlay, node.id);
   if (state) {
-    return state;
+    return { name: state, styles: stateClass(state) };
   }
   if (node.type === "opaque") {
-    return "opaque";
+    return OPAQUE_CLASS;
   }
   if (node.type === "throw") {
-    return "throw";
+    return THROW_CLASS;
   }
   if (node.type === "step" && !Object.hasOwn(STEP_SHAPES, node.kind ?? "")) {
-    return "host";
+    return HOST_CLASS;
   }
   return undefined;
 }
@@ -105,7 +132,10 @@ function renderContents(
   for (const node of tree.nodes.get(key) ?? []) {
     const [open, close] = brackets(node);
     lines.push(
-      `${indent}${unit.prefix}${node.id}${open}${quote(labelLines(node, max))}${close}`,
+      `${indent}${unit.prefix}${node.id}${open}${quote([
+        ...labelLines(node, max),
+        ...badgeLines(unit.overlay, node, max),
+      ])}${close}`,
     );
   }
   for (const subgraph of tree.subgraphs.get(key) ?? []) {
@@ -137,7 +167,7 @@ export function toMermaid(
   input: RenderInput,
   options: RenderOptions = {},
 ): string {
-  const max = options.maxLabelLength ?? 60;
+  const max = options.maxLabelLength ?? DEFAULT_MAX_LABEL_LENGTH;
   const list = units(input, options);
   const lines = [`flowchart ${options.direction ?? "TD"}`];
   for (const unit of list) {
@@ -175,21 +205,20 @@ export function toMermaid(
     lines.push(`  ${link.from} -.->|"runs"| ${link.to}`);
     index += 1;
   }
-  const classes = new Map<string, string[]>();
+  const styles = new Map<string, string>();
+  const members = new Map<string, string[]>();
   for (const unit of list) {
     for (const node of unit.graph.nodes) {
-      const name = nodeClass(unit, node);
-      if (name) {
-        classes.set(name, [
-          ...(classes.get(name) ?? []),
-          unit.prefix + node.id,
-        ]);
+      const drawn = nodeClass(unit, node);
+      if (drawn) {
+        styles.set(drawn.name, drawn.styles);
+        pushTo(members, drawn.name, unit.prefix + node.id);
       }
     }
   }
-  for (const [name, ids] of classes) {
+  for (const [name, ids] of members) {
     lines.push(
-      `  classDef ${name} ${CLASS_DEFS[name] ?? ""}`,
+      `  classDef ${name} ${styles.get(name) ?? ""}`,
       `  class ${ids.join(",")} ${name}`,
     );
   }
@@ -198,7 +227,7 @@ export function toMermaid(
   }
   if (visitedLinks.length > 0) {
     lines.push(
-      `  linkStyle ${visitedLinks.join(",")} stroke:${COLORS.visited.stroke},stroke-width:2px`,
+      `  linkStyle ${visitedLinks.join(",")} stroke:${COLORS.visitedEdge},stroke-width:2px`,
     );
   }
   return `${lines.join("\n")}\n`;

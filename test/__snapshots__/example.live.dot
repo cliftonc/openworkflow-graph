@@ -1,0 +1,35 @@
+digraph "fulfil-order" {
+  rankdir=TB;
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9];
+  "n1" [label="fulfil-order\n● running", shape=oval, style="filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n2" [label="charge-card\n«runWorkflow»\n✓", shape=box3d, style="filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n3" [label="if", shape=diamond, style="filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n4" [label="return", shape=doublecircle];
+  "n5" [label="Promise.all", shape=parallelogram, style="filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n6" [label="reserve:*\n«run»\n✓ ×2", shape=box, style="rounded,filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n7" [label="join", shape=parallelogram, style="filled", fillcolor="#d1f2d9", color="#2e7d32"];
+  "n8" [label="ship\n«run»\n▶ attempt 2", shape=box, style="rounded,filled", fillcolor="#fff3b0", color="#f57f17", penwidth=3];
+  "n9" [label="catch", shape=trapezium];
+  "n10" [label="shipping-failed\n«sendSignal»", shape=cds];
+  "n11" [label="throw new Error(\"shipping failed\")", shape=octagon, color="#c0392b"];
+  "n12" [label="if", shape=diamond];
+  "n13" [label="wait-for-review-window\n«sleep»", shape=box, style="rounded,dashed"];
+  "n14" [label="delivered\n«waitForSignal»", shape=invhouse];
+  "n15" [label="return", shape=doublecircle];
+  "n1" -> "n2" [color="#2e7d32", penwidth=2];
+  "n2" -> "n3" [color="#2e7d32", penwidth=2];
+  "n3" -> "n4" [label="!paid"];
+  "n3" -> "n5" [label="paid", color="#2e7d32", penwidth=2];
+  "n5" -> "n6" [label="each item of input.items", color="#2e7d32", penwidth=2];
+  "n6" -> "n7" [color="#2e7d32", penwidth=2];
+  "n7" -> "n8" [color="#2e7d32", penwidth=2];
+  "n8" -> "n9" [style=dashed, color="#c0392b"];
+  "n9" -> "n10";
+  "n10" -> "n11";
+  "n8" -> "n12";
+  "n12" -> "n13" [label="!input.express"];
+  "n13" -> "n14";
+  "n12" -> "n14" [label="input.express"];
+  "n14" -> "n15";
+}
