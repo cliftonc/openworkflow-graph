@@ -1,4 +1,5 @@
 import {
+  parseInlineTag,
   parseParallelTag,
   parseStepTag,
   parseWorkflowTag,
@@ -6,6 +7,24 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("parseStepTag", () => {
+  it("reads renamedFrom as an argument path", () => {
+    expect(
+      parseStepTag(
+        "/** @openworkflow-step kind=agent name=0 renamedFrom=1.renamedFrom */",
+      ),
+    ).toEqual({
+      kind: "agent",
+      nameArgument: 0,
+      namePath: [],
+      renamedFromArgument: 1,
+      renamedFromPath: ["renamedFrom"],
+    });
+    expect(parseStepTag("/** @openworkflow-step renamedFrom=x */")).toEqual({
+      kind: "step",
+      namePath: [],
+    });
+  });
+
   it.each([
     [
       "/** @openworkflow-step kind=agent name=0 */",
@@ -86,5 +105,17 @@ describe("parseWorkflowTag", () => {
     ["/** @openworkflow-workflow fn=bad */", { spec: ["0"], fn: ["1"] }],
   ])("%s", (comment, expected) => {
     expect(parseWorkflowTag(comment)).toEqual(expected);
+  });
+});
+
+describe("parseInlineTag", () => {
+  it("reads fn, defaulting to 1", () => {
+    expect(parseInlineTag("/** @openworkflow-inline fn=2 */")).toEqual({
+      callbackArgument: 2,
+    });
+    expect(parseInlineTag("/** @openworkflow-inline */")).toEqual({
+      callbackArgument: 1,
+    });
+    expect(parseInlineTag("/** @openworkflow-inlined */")).toBeUndefined();
   });
 });

@@ -21,7 +21,9 @@ import type {
   Subgraph,
 } from "./schema.js";
 import {
+  type InlineTag,
   type ParallelTag,
+  findInlineTag,
   findParallelTag,
   findStepTag,
   findStepTagOnDeclaration,
@@ -1056,6 +1058,11 @@ export class GraphBuilder {
       return this.hostParallel(node, callee, parallelTag, frontier);
     }
 
+    const inlineTag = findInlineTag(callee);
+    if (inlineTag) {
+      return this.hostInline(node, callee, inlineTag, frontier);
+    }
+
     const tag = findStepTag(callee);
     if (tag) {
       let current = this.expression(callee, frontier);
@@ -1077,8 +1084,29 @@ export class GraphBuilder {
       if (tag.recorded !== undefined) {
         name = recordedName(name, tag.recorded);
       }
+      const renamedArgument =
+        tag.renamedFromArgument === undefined
+          ? undefined
+          : args[tag.renamedFromArgument];
+      const renamedFrom = !renamedArgument
+        ? undefined
+        : tag.renamedFromPath && tag.renamedFromPath.length > 0
+          ? nameOfProperty(
+              renamedArgument,
+              tag.renamedFromPath,
+              this.resolveValue,
+            )
+          : nameOf(renamedArgument, this.resolveValue);
       current = this.stepNode(node, tag.kind, name, current, {
         callee: oneLine(callee.getText()),
+        // An absent option is no rename. Nor is a name known only by its type
+        // (`opts: { renamedFrom?: string }` reads as `*`): a wildcard would
+        // excuse the removal of every step.
+        ...(renamedFrom &&
+        renamedFrom.type !== "opaque" &&
+        !renamedFrom.patterns.includes("*")
+          ? { renamedFrom }
+          : {}),
       });
       const callback =
         tag.callbackArgument === undefined
@@ -1367,6 +1395,24 @@ export class GraphBuilder {
    * once in its own subgraph (it runs once per item), then a join. Without
    * steps in the callback it's plain code.
    */
+  /** `@openworkflow-inline`: no node of its own, the callback's steps in place. */
+  private hostInline(
+    node: CallExpression,
+    callee: Node,
+    tag: InlineTag,
+    frontier: Frontier,
+  ): Frontier {
+    const args = node.getArguments();
+    let current = this.expression(callee, frontier);
+    current = this.plainArguments(args, current);
+    const callback = args[tag.callbackArgument];
+    const fn = callback ? this.resolveFunction(callback) : undefined;
+    if (!fn) {
+      return this.unresolvedArguments(node, args, current);
+    }
+    return this.inline(fn, node, current, `${calleeText(node)} callback`, []);
+  }
+
   private hostParallel(
     node: CallExpression,
     callee: Node,

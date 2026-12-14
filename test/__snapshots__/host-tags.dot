@@ -8,9 +8,9 @@ digraph "host-tags" {
   "n9" [label="join", shape=parallelogram];
   "n10" [label="notify:done\n«notify»", shape=box, style="rounded,bold"];
   "n11" [label="checkpoint\n«checkpoint»", shape=box, style="rounded,bold"];
-  "n12" [label="flaky\n«retry»", shape=box, style="rounded,bold"];
-  "n13" [label="async () => { await ctx.bash(\"flaky\", \"npm test\"); }\n«opaque»", shape=note, style="dashed", color="#888888"];
-  "n14" [label="end", shape=doublecircle];
+  "n13" [label="flaky\n«retry»", shape=box, style="rounded,bold"];
+  "n14" [label="async () => { await ctx.bash(\"flaky\", \"npm test\"); }\n«opaque»", shape=note, style="dashed", color="#888888"];
+  "n15" [label="end", shape=doublecircle];
   subgraph "cluster_s1" {
     label="setup callback";
     style="rounded,dashed";
@@ -26,6 +26,12 @@ digraph "host-tags" {
     "n7" [label="if", shape=diamond];
     "n8" [label="notify:security\n«notify»", shape=box, style="rounded,bold"];
   }
+  subgraph "cluster_s3" {
+    label="ctx.session callback";
+    style="rounded,dashed";
+    color="#888888";
+    "n12" [label="site\n«agent»", shape=box, style="rounded,bold"];
+  }
   "n1" -> "n2";
   "n2" -> "n3";
   "n3" -> "n4";
@@ -40,4 +46,5 @@ digraph "host-tags" {
   "n11" -> "n12";
   "n12" -> "n13";
   "n13" -> "n14";
+  "n14" -> "n15";
 }

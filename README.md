@@ -141,6 +141,7 @@ flowchart TD
 | callbacks passed to those functions                                     | inlined where the function calls them                                     |
 | `step.runWorkflow(x.spec)`, `defineWorkflowSpec`, `{ name }`            | the child workflow's name, linked to its graph when it is in the same run |
 | host methods tagged `@openworkflow-step` / `@openworkflow-parallel`     | host steps, nested callback steps, and host fan-out as `fork` and `join`  |
+| host methods tagged `@openworkflow-inline`                              | the callback's steps in place, with no node for the call                  |
 
 A `try … finally` with no `catch` is drawn as cleanup: the `finally` node
 follows the `try` body on the normal path, with no error edges and no
@@ -281,6 +282,14 @@ spaces. Argument indexes count from 0.
   passed a callback with steps but has no `fn` gets an opaque node that says
   so, instead of losing those steps.
 
+- `renamedFrom` gives the argument that holds the step's previous name, for
+  hosts that let a renamed step keep its recorded history:
+  `renamedFrom=2.renamedFrom` for `ctx.step(name, fn, { renamedFrom })`. When
+  a call passes one, the node gets `renamedFrom`, and
+  [`diffWorkflows`](#comparing-versions) treats the old name as renamed rather
+  than removed. A value known only by its type (`opts.renamedFrom` where
+  `opts` isn't a literal) is ignored, since it would excuse any removal.
+
 Host helpers that run a callback once per item, concurrently, get their own
 tag, `@openworkflow-parallel`, with `items` (default `0`) and `fn` (default
 `1`):
@@ -309,6 +318,24 @@ on `AgentContext.agent`.
 Passing `step` to a function whose body it can't see is normally opaque. It
 isn't when the function returns an object with tagged methods, such as
 `createContext(step)`, because the tags already account for its steps.
+
+A host helper that isn't a step itself but runs a callback once, in place,
+gets `@openworkflow-inline`, with `fn` (default `1`):
+
+```ts
+interface AgentContext {
+  /** @openworkflow-inline fn=2 */
+  session<T>(
+    name: string,
+    options: { model: string },
+    fn: (session: AgentContext) => Promise<T>,
+  ): Promise<T>;
+}
+```
+
+`ctx.session("review", { model }, async (s) => …)` adds no node of its own; the
+callback's steps are drawn where the call is, in a `ctx.session callback`
+subgraph. Without the tag, the callback would be opaque.
 
 If the host also has its own way of defining workflows, tag that function with
 `@openworkflow-workflow`, giving argument paths for the spec (an object with
@@ -368,6 +395,8 @@ const dot = toDot(document); // every workflow, with child workflow links
   `opaqueNameCount(document)` the steps with an opaque name.
 - `matchSteps`, `overlayFromSteps` and `overlayFromAttempts` put a run on the
   graph. See [Showing a Run](#showing-a-run) and [Live Runs](#live-runs).
+- `diffWorkflows` and `diffToMarkdown` compare two versions of a workflow's
+  graph. See [Comparing Versions](#comparing-versions).
 
 The renderers only read the JSON, so a host can store the document and render
 it later without the source.
@@ -379,6 +408,7 @@ graphs in a browser or a dashboard, import from the subpaths that don't:
 
 | Import                      | Exports                                                                   |
 | --------------------------- | ------------------------------------------------------------------------- |
+| `openworkflow-graph/diff`   | `diffWorkflows`, `diffToMarkdown`, `DEFAULT_PARK_KINDS`, and their types  |
 | `openworkflow-graph/match`  | `matchSteps`, `overlayFromSteps`, and their types                         |
 | `openworkflow-graph/live`   | `overlayFromAttempts`, `errorMessage`, `worseStatus`, and their types     |
 | `openworkflow-graph/render` | `toDot`, `toMermaid`, `collapseSubgraphs`, `RenderInput`, `RenderOptions` |
@@ -391,7 +421,7 @@ import { toMermaid } from "openworkflow-graph/render";
 import type { GraphDocument } from "openworkflow-graph/schema";
 ```
 
-The first four import nothing outside the package. `openworkflow-graph/react`
+The first five import nothing outside the package. `openworkflow-graph/react`
 imports only its optional peer dependencies (see
 [React Component](#react-component)). A test walks the built files' imports to
 keep it that way, and loads the first four in Node.js with `ts-morph` and
@@ -600,6 +630,63 @@ relative to their `parent`, edge `points` are absolute, and each workflow of a
 document is laid out separately and placed after the workflow that runs it.
 `nodeSize(node)` is the box a node is given.
 
+## Comparing Versions
+
+OpenWorkflow replays a run from the top and memoizes steps by name, and a run
+survives a deploy only while it is parked: sleeping, or waiting for a signal.
+So whether a code change is safe for runs already in flight depends on what a
+parked run has recorded, which is the steps that can run before a park point.
+`diffWorkflows(before, after, options?)` compares two graphs of one workflow
+on exactly that, ignoring node ids and source spans:
+
+| Change                                                             | Severity |
+| ------------------------------------------------------------------ | -------- |
+| a step that can run before a park point is removed                 | `fail`   |
+| a step that can run before a park point changes kind               | `fail`   |
+| a step is added before a park point                                | `warn`   |
+| the flow before a park point changes (edges, conditions, order)    | `warn`   |
+| a step renamed with [`renamedFrom`](#host-steps-openworkflow-step) | `info`   |
+| anything after every park point, or in a workflow with none        | `info`   |
+
+A step "can run before" a park point when the park point is reachable from it,
+following every edge, loops and error edges included. The park point itself
+counts, so renaming a gate a run is parked at fails.
+
+```ts
+import { diffToMarkdown, diffWorkflows } from "openworkflow-graph/diff";
+
+const diff = diffWorkflows(committed, current, {
+  parkKinds: ["sleep", "waitForSignal", "approval"],
+});
+// diff.verdict: "unchanged" | "changed" | "warn" | "fail"
+for (const change of diff.changes) {
+  console.log(change.severity, change.message);
+}
+const report = diffToMarkdown(diff, committed, current);
+```
+
+- `parkKinds` lists the step kinds at which a run parks. The default,
+  `DEFAULT_PARK_KINDS`, is OpenWorkflow's `sleep` and `waitForSignal`; add
+  the kinds of tagged host steps that park, such as an approval gate.
+- Each change has a `type` (`added`, `removed`, `renamed`, `kind-changed`,
+  `flow-changed`, `version-changed`), a `severity`, the `step`, the
+  `parkPoints` it precedes, and a `message`. A `fail` message names the fix:
+  add `renamedFrom` to the replacing step, or bump the workflow version so
+  parked runs stay on the old code.
+- `diffToMarkdown` is one line when nothing before a park point changed, and
+  lists the changes with before and after Mermaid diagrams on a `warn` or
+  `fail`, for a pull request comment or a CI job summary.
+
+The CLI compares two extracted documents, pairing workflows by name:
+
+```bash
+npx openworkflow-graph diff committed.json current.json \
+  --park-kind sleep --park-kind waitForSignal --park-kind approval \
+  --format markdown   # or text (default) or json
+```
+
+It exits with 1 when any workflow's verdict is `fail`.
+
 ## JSON Output
 
 ```ts
@@ -632,7 +719,8 @@ interface GraphDocument {
   for a collapsed subgraph), a `label`, and a `span` of
   `{ file, line, column, endLine, endColumn }`, counted from 1. Step nodes add
   `kind` and `name: { type: "literal" | "pattern" | "opaque", text, patterns }`.
-  `runWorkflow` steps add `workflow: { name, span? }`, host steps add `callee`,
+  `runWorkflow` steps add `workflow: { name, span? }`, host steps add `callee`
+  (and `renamedFrom` when their tag reads one),
   and opaque nodes add `reason`. A node inside a helper has `subgraph` set.
 - **Edges** have `from`, `to`, a `kind` (`next`, `branch`, `loop`, `back`,
   `exit`, `fork`, `join`, `error`), and an optional `label`, which is the
@@ -666,6 +754,7 @@ change it.
 
 | openworkflow-graph | openworkflow       | Node.js   |
 | ------------------ | ------------------ | --------- |
+| 0.2.x              | `>=0.12.0 <0.13.0` | `>=22.12` |
 | 0.1.x              | `>=0.12.0 <0.13.0` | `>=22.12` |
 
 The extractor only reads source code, so `openworkflow` isn't a dependency or a

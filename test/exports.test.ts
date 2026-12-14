@@ -14,7 +14,13 @@ const pkg = JSON.parse(
 };
 
 /** Subpaths that must load in a browser: no ts-morph, no Node built-ins. */
-const BROWSER_SAFE = ["./live", "./match", "./render", "./schema"] as const;
+const BROWSER_SAFE = [
+  "./diff",
+  "./live",
+  "./match",
+  "./render",
+  "./schema",
+] as const;
 
 function entry(subpath: string): string {
   const target = pkg.exports[subpath];

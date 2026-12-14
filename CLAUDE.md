@@ -28,14 +28,15 @@ warnings denied.
 | File                                 | What it is                                                                                                    | Runs in       |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------- |
 | `index.ts`                           | the main entry: re-exports everything, extractor included                                                     | Node          |
-| `cli.ts`                             | `openworkflow-graph extract` (the `bin`)                                                                      | Node          |
+| `cli.ts`                             | `openworkflow-graph extract` and `diff` (the `bin`)                                                           | Node          |
 | `extract.ts`                         | finds `defineWorkflow` calls, creates the ts-morph project, assembles the document                            | Node          |
 | `builder.ts`                         | `GraphBuilder`: walks one workflow function into nodes and edges, inlining helpers                            | Node          |
 | `names.ts`                           | step names from expressions: literals, patterns, type-checker lookups                                         | Node          |
-| `tags.ts`                            | the `@openworkflow-step` / `-parallel` / `-workflow` JSDoc tags                                               | Node          |
+| `tags.ts`                            | the `@openworkflow-step` / `-parallel` / `-inline` / `-workflow` JSDoc tags                                   | Node          |
 | `schema.ts`                          | the document types and `SCHEMA_VERSION`; mirrored by `schema/openworkflow-graph.schema.json`                  | anywhere      |
 | `overlay.ts`                         | `RunOverlay`, `NodeRunState`, `NodeStatus`, `worseStatus`, `mergeNodeStates`                                  | anywhere      |
 | `match.ts`                           | `matchSteps`, `overlayFromSteps`: recorded step names onto nodes                                              | anywhere      |
+| `diff.ts`                            | `diffWorkflows`, `diffToMarkdown`: is a graph change safe for parked runs                                     | anywhere      |
 | `live.ts`                            | `overlayFromAttempts`: OpenWorkflow `StepAttempt` rows into a per-node status overlay                         | anywhere      |
 | `paths.ts`                           | graph searches behind the overlays: `visitedThrough`, `pathToEnd` (internal)                                  | anywhere      |
 | `collections.ts`                     | `pushTo` (internal)                                                                                           | anywhere      |
@@ -47,6 +48,7 @@ warnings denied.
 | `react/icons.tsx`, `react/styles.ts` | icons and hues per step kind; the stylesheet, injected on first render                                        | browser       |
 
 Dependencies point one way: `schema` ← `overlay` ← `match`/`paths` ← `live`;
+`diff` uses `schema` and `render/mermaid`;
 `render/*` uses `schema`, `overlay`, `collections`; `react/*` uses `render/common`
 and below. Nothing outside `extract.ts`, `builder.ts`, `names.ts`, `tags.ts`,
 `cli.ts` and `index.ts` may import ts-morph, `typescript` or a `node:` module.
@@ -54,10 +56,10 @@ and below. Nothing outside `extract.ts`, `builder.ts`, `names.ts`, `tags.ts`,
 ## Entry points and bundle invariants
 
 `package.json` `exports`: `.` (everything, loads ts-morph), and the
-browser-safe `./live`, `./match`, `./render`, `./schema`, `./react`, plus
+browser-safe `./diff`, `./live`, `./match`, `./render`, `./schema`, `./react`, plus
 `./schema.json`.
 
-- `./live`, `./match`, `./render`, `./schema` import nothing outside the
+- `./diff`, `./live`, `./match`, `./render`, `./schema` import nothing outside the
   package, statically or dynamically.
 - `./react` imports only `react`, `react/jsx-runtime` and `@xyflow/react`
   statically. `elkjs` is loaded with `import("elkjs/lib/elk.bundled.js")` in

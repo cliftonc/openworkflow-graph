@@ -268,6 +268,7 @@ describe("extract", () => {
       "notify:notify:security",
       "notify:notify:done",
       "checkpoint:checkpoint",
+      "agent:site",
       "retry:flaky",
     ]);
     const byId = new Map(w.graph.nodes.map((n) => [n.id, n]));
@@ -278,7 +279,13 @@ describe("extract", () => {
     ).toEqual([
       ["setup callback", true],
       ["each file", false],
+      // @openworkflow-inline: the callback's steps in a subgraph, no node of its own
+      ["ctx.session callback", false],
     ]);
+    expect(subgraphOf("site")).toBe(w.graph.subgraphs[2]?.id);
+    expect(w.graph.nodes.some((n) => n.label === "ctx.session")).toBe(false);
+    // `checkpoint` then straight into the session's step
+    expect(edge(w, "checkpoint", "site")).toHaveLength(1);
     expect(subgraphOf("scan:*")).toBe("s2");
     // the phase step comes first, then its callback's steps
     expect(edge(w, "setup", "install")).toHaveLength(1);

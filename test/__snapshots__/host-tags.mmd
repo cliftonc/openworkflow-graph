@@ -5,9 +5,9 @@ flowchart TD
   n9[/"join"/]
   n10["notify:done<br/>«notify»"]
   n11["checkpoint<br/>«checkpoint»"]
-  n12["flaky<br/>«retry»"]
-  n13["async () =#gt; { await ctx.bash(#quot;flaky#quot;, #quot;npm test#quot;); }<br/>«opaque»"]
-  n14((("end")))
+  n13["flaky<br/>«retry»"]
+  n14["async () =#gt; { await ctx.bash(#quot;flaky#quot;, #quot;npm test#quot;); }<br/>«opaque»"]
+  n15((("end")))
   subgraph s1 ["setup callback"]
     n3["install<br/>«bash»"]
     n4["build<br/>«bash»"]
@@ -16,6 +16,9 @@ flowchart TD
     n6["scan:*<br/>«agent»"]
     n7{"if"}
     n8["notify:security<br/>«notify»"]
+  end
+  subgraph s3 ["ctx.session callback"]
+    n12["site<br/>«agent»"]
   end
   n1 --> n2
   n2 --> n3
@@ -31,7 +34,8 @@ flowchart TD
   n11 --> n12
   n12 --> n13
   n13 --> n14
+  n14 --> n15
   classDef host stroke-width:2px
-  class n2,n3,n4,n6,n8,n10,n11,n12 host
+  class n2,n3,n4,n6,n8,n10,n11,n12,n13 host
   classDef opaque fill:#f4f4f4,stroke:#888888,stroke-dasharray:4 3
-  class n13 opaque
+  class n14 opaque

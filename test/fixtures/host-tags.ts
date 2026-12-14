@@ -22,6 +22,10 @@ export const hostTags = defineWorkflow<{ files: string[] }, void>(
     // recorded="notify:{name}" and a fixed recorded name
     await ctx.notify("done", "ok");
     await ctx.checkpoint();
+    // @openworkflow-inline: no node of its own, the callback's steps in place
+    await ctx.session("review", { model: "m" }, async (s) => {
+      await s.agent("site", "review");
+    });
     // a callback the tag doesn't follow stays visible as opaque
     await ctx.retry("flaky", async () => {
       await ctx.bash("flaky", "npm test");

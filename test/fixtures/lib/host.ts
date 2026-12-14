@@ -25,6 +25,13 @@ export interface HostCtx {
   /** A wrapper whose callback isn't tagged with fn=. */
   /** @openworkflow-step kind=retry name=0 */
   retry(name: string, body: () => Promise<void>): Promise<void>;
+  /** Not a step itself: runs `body` once, in place, with a session. */
+  /** @openworkflow-inline fn=2 */
+  session<T>(
+    name: string,
+    options: { model: string },
+    body: (s: HostCtx) => Promise<T>,
+  ): Promise<T>;
   /** Not a step. */
   log(message: string): void;
 }

@@ -88,6 +88,13 @@ export interface GraphNode {
   workflow?: ChildWorkflowRef;
   /** For `step` nodes created by an `@openworkflow-step` tag, the callee. */
   callee?: string;
+  /**
+   * For `step` nodes whose `@openworkflow-step` tag has a `renamedFrom`
+   * option: the step's previous name, when the call passes one. A host that
+   * looks up recorded history under it makes the rename replay-safe, so
+   * `diffWorkflows` treats the old name as renamed rather than removed.
+   */
+  renamedFrom?: StepName;
   /** For `opaque` nodes, why the code couldn't be represented. */
   reason?: string;
   /** The innermost subgraph that contains this node. */

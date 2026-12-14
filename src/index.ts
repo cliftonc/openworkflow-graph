@@ -5,6 +5,16 @@ export {
   type ExtractOptions,
 } from "./extract.js";
 export {
+  DEFAULT_PARK_KINDS,
+  diffToMarkdown,
+  diffWorkflows,
+  type ChangeType,
+  type DiffOptions,
+  type DiffSeverity,
+  type GraphChange,
+  type GraphDiff,
+} from "./diff.js";
+export {
   errorMessage,
   overlayFromAttempts,
   type AttemptRecord,
@@ -33,12 +43,15 @@ export {
   type RenderOptions,
 } from "./render/index.js";
 export {
+  INLINE_TAG,
   PARALLEL_TAG,
   STEP_TAG,
   WORKFLOW_TAG,
+  parseInlineTag,
   parseParallelTag,
   parseStepTag,
   parseWorkflowTag,
+  type InlineTag,
   type ParallelTag,
   type StepTag,
   type WorkflowTag,

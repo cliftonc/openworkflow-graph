@@ -5,7 +5,7 @@ export const STEP_TAG = "openworkflow-step";
 
 /**
  * A parsed `@openworkflow-step kind=<kind> name=<argIndex>[.<property>…]
- * recorded=<template> fn=<argIndex>`.
+ * recorded=<template> fn=<argIndex> renamedFrom=<argIndex>[.<property>…]`.
  */
 export interface StepTag {
   kind: string;
@@ -23,6 +23,14 @@ export interface StepTag {
    * `fn=1` for `ctx.phase(name, async () => …)`. Its steps are drawn nested.
    */
   callbackArgument?: number;
+  /**
+   * Index of the argument that holds the step's previous name, when a host
+   * lets a renamed step keep its recorded history:
+   * `renamedFrom=2.renamedFrom` for `ctx.step(name, fn, { renamedFrom })`.
+   */
+  renamedFromArgument?: number;
+  /** Property path into that argument; set with `renamedFromArgument`. */
+  renamedFromPath?: string[];
 }
 
 /** `key=value` pairs; a value may be quoted with `"` or `'`. */
@@ -79,6 +87,15 @@ export function parseStepTag(comment: string): StepTag | undefined {
   if (fn !== undefined) {
     tag.callbackArgument = fn;
   }
+  const renamedFrom = options.get("renamedFrom");
+  if (renamedFrom) {
+    const [index, ...path] = renamedFrom.split(".");
+    const parsed = argumentIndex(index);
+    if (parsed !== undefined) {
+      tag.renamedFromArgument = parsed;
+      tag.renamedFromPath = path;
+    }
+  }
   return tag;
 }
 
@@ -110,6 +127,37 @@ export function parseParallelTag(comment: string): ParallelTag | undefined {
     itemsArgument: argumentIndex(options.get("items")) ?? 0,
     callbackArgument: argumentIndex(options.get("fn")) ?? 1,
   };
+}
+
+/** The JSDoc tag that marks a host function that runs a callback once, inline. */
+export const INLINE_TAG = "openworkflow-inline";
+
+/**
+ * A parsed `@openworkflow-inline fn=<argIndex>`: a host helper that is not a
+ * step itself but runs the callback once, in place, like
+ * `ctx.sandboxSession(name, opts, async (session) => …)` (`fn=2`). The
+ * callback's steps are drawn in a subgraph at the call. Default: `fn=1`.
+ */
+export interface InlineTag {
+  callbackArgument: number;
+}
+
+const INLINE_TAG_PATTERN = new RegExp(
+  String.raw`@${INLINE_TAG}(?![\w-])([^\n@]*)`,
+);
+
+export function parseInlineTag(comment: string): InlineTag | undefined {
+  const match = INLINE_TAG_PATTERN.exec(comment);
+  if (!match) {
+    return undefined;
+  }
+  const options = tagOptions(match[1] ?? "");
+  return { callbackArgument: argumentIndex(options.get("fn")) ?? 1 };
+}
+
+/** The inline tag on any declaration of the symbol a callee refers to. */
+export function findInlineTag(callee: Node): InlineTag | undefined {
+  return findTag(callee, parseInlineTag);
 }
 
 /** The JSDoc tag that marks a host function as a workflow definition. */

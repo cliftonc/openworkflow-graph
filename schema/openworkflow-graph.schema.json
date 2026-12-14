@@ -131,6 +131,7 @@
           }
         },
         "callee": { "type": "string" },
+        "renamedFrom": { "$ref": "#/$defs/stepName" },
         "reason": { "type": "string" },
         "subgraph": { "type": "string" },
         "span": { "$ref": "#/$defs/span" }

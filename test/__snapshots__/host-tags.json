@@ -8,7 +8,7 @@
         "file": "host-tags.ts",
         "line": 4,
         "column": 25,
-        "endLine": 30,
+        "endLine": 34,
         "endColumn": 2
       },
       "graph": {
@@ -21,7 +21,7 @@
               "file": "host-tags.ts",
               "line": 6,
               "column": 3,
-              "endLine": 29,
+              "endLine": 33,
               "endColumn": 4
             }
           },
@@ -216,6 +216,28 @@
           {
             "id": "n12",
             "type": "step",
+            "kind": "agent",
+            "label": "site",
+            "name": {
+              "type": "literal",
+              "text": "site",
+              "patterns": [
+                "site"
+              ]
+            },
+            "callee": "s.agent",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 27,
+              "column": 13,
+              "endLine": 27,
+              "endColumn": 38
+            },
+            "subgraph": "s3"
+          },
+          {
+            "id": "n13",
+            "type": "step",
             "kind": "retry",
             "label": "flaky",
             "name": {
@@ -228,34 +250,34 @@
             "callee": "ctx.retry",
             "span": {
               "file": "host-tags.ts",
-              "line": 26,
+              "line": 30,
               "column": 11,
-              "endLine": 28,
+              "endLine": 32,
               "endColumn": 7
             }
           },
           {
-            "id": "n13",
+            "id": "n14",
             "type": "opaque",
             "label": "async () => { await ctx.bash(\"flaky\", \"npm test\"); }",
             "reason": "callback with steps passed to ctx.retry; add fn=<argIndex> to its @openworkflow-step tag to follow it",
             "span": {
               "file": "host-tags.ts",
-              "line": 26,
+              "line": 30,
               "column": 30,
-              "endLine": 28,
+              "endLine": 32,
               "endColumn": 6
             }
           },
           {
-            "id": "n14",
+            "id": "n15",
             "type": "end",
             "label": "end",
             "span": {
               "file": "host-tags.ts",
-              "line": 29,
+              "line": 33,
               "column": 3,
-              "endLine": 29,
+              "endLine": 33,
               "endColumn": 4
             }
           }
@@ -333,6 +355,11 @@
             "from": "n13",
             "to": "n14",
             "kind": "next"
+          },
+          {
+            "from": "n14",
+            "to": "n15",
+            "kind": "next"
           }
         ],
         "subgraphs": [
@@ -373,13 +400,32 @@
               "endLine": 19,
               "endColumn": 6
             }
+          },
+          {
+            "id": "s3",
+            "kind": "call",
+            "label": "ctx.session callback",
+            "span": {
+              "file": "host-tags.ts",
+              "line": 26,
+              "column": 11,
+              "endLine": 28,
+              "endColumn": 7
+            },
+            "definition": {
+              "file": "host-tags.ts",
+              "line": 26,
+              "column": 49,
+              "endLine": 28,
+              "endColumn": 6
+            }
           }
         ]
       },
       "stats": {
-        "nodes": 14,
-        "edges": 14,
-        "steps": 8,
+        "nodes": 15,
+        "edges": 15,
+        "steps": 9,
         "opaque": 1,
         "opaqueNames": 0
       }
