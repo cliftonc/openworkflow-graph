@@ -12,6 +12,7 @@ import {
   units,
 } from "../render/common.js";
 import type { GraphEdge, GraphNode, Subgraph } from "../schema.js";
+import type { NodeNote, SummaryOptions } from "../summarize.js";
 import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api.js";
 
 export interface Point {
@@ -25,6 +26,8 @@ export interface LaidOutNode {
   /** The workflow prefix, `""` for a single workflow. */
   unit: string;
   node: GraphNode;
+  /** With `summary`, what it folded into this node. */
+  notes?: NodeNote[];
   /** Relative to `parent`, or to the origin when there is none. */
   x: number;
   y: number;
@@ -73,6 +76,15 @@ export interface FlowLayout {
 export interface LayoutOptions {
   direction?: "TD" | "LR";
   collapse?: boolean | readonly string[];
+  summary?: boolean | SummaryOptions;
+  /**
+   * Which side a branch's main path leans to (default `start`: left when
+   * top-down). The layout puts code that comes first on the start side, so
+   * a run of `if (…) return`-style exits pushes the main path diagonally;
+   * `end` mirrors the layout across the flow, so the main path runs down the
+   * right and the exits peel off to the left.
+   */
+  lean?: "start" | "end";
 }
 
 /** Average glyph widths, in px: node text at 12px, edge labels at 10.5px mono. */
@@ -95,14 +107,21 @@ const clamp = (n: number, lo: number, hi: number) =>
  * The box each node type is drawn in. Sizes never depend on run state, so a
  * live overlay restyles nodes without moving them.
  */
-export function nodeSize(node: GraphNode): { width: number; height: number } {
+/** Each note a summary folded into a node adds a line this tall. */
+export const NOTE_LINE_HEIGHT = 17;
+
+export function nodeSize(
+  node: GraphNode,
+  notes: readonly NodeNote[] = [],
+): { width: number; height: number } {
+  const extra = notes.length * NOTE_LINE_HEIGHT;
   switch (node.type) {
     case "step":
-      return { width: 232, height: 64 };
+      return { width: 232, height: 64 + extra };
     case "opaque":
-      return { width: 248, height: 64 };
+      return { width: 248, height: 64 + extra };
     case "call":
-      return { width: 232, height: 52 };
+      return { width: 232, height: (notes.length > 0 ? 64 : 52) + extra };
     case "start":
       // room for the run-status chip a live overlay adds
       return {
@@ -176,7 +195,10 @@ async function layoutUnit(
     children: [],
     edges: [],
   };
-  const nodeMeta = new Map<string, { unit: string; node: GraphNode }>();
+  const nodeMeta = new Map<
+    string,
+    { unit: string; node: GraphNode; notes?: NodeNote[] }
+  >();
   const groupMeta = new Map<
     string,
     Omit<LaidOutGroup, "x" | "y" | "width" | "height" | "parent">
@@ -224,7 +246,7 @@ async function layoutUnit(
           : undefined;
     groupFor(node.subgraph).children?.push({
       id,
-      ...nodeSize(node),
+      ...nodeSize(node, unit.notes?.[node.id]),
       ...(constraint
         ? {
             layoutOptions: {
@@ -233,15 +255,23 @@ async function layoutUnit(
           }
         : {}),
     });
-    nodeMeta.set(id, { unit: unit.prefix, node });
+    const notes = unit.notes?.[node.id];
+    nodeMeta.set(id, { unit: unit.prefix, node, ...(notes ? { notes } : {}) });
   }
+  const reversed = new Set<string>();
   unit.graph.edges.forEach((edge, i) => {
     const id = `${unit.prefix}e${String(i)}`;
+    // A loop's back edge is handed to ELK pointing forward, so its cycle
+    // breaking never has to guess which edge of a loop goes back: left to
+    // itself it could reverse an edge inside the body and draw the loop
+    // upside down. The route is flipped again once it is laid out.
+    const back = edge.kind === "back";
     const elkEdge: ElkExtendedEdge = {
       id,
-      sources: [unit.prefix + edge.from],
-      targets: [unit.prefix + edge.to],
+      sources: [unit.prefix + (back ? edge.to : edge.from)],
+      targets: [unit.prefix + (back ? edge.from : edge.to)],
     };
+    if (back) reversed.add(id);
     if (edge.label !== undefined) {
       const text = truncate(edge.label, EDGE_LABEL_MAX_LENGTH);
       elkEdge.labels = [
@@ -310,6 +340,7 @@ async function layoutUnit(
         if (points.length === 0) points.push(section.startPoint);
         points.push(...(section.bendPoints ?? []), section.endPoint);
       }
+      if (reversed.has(edge.id)) points.reverse();
       const label = edge.labels?.[0];
       result.edges.push({
         ...meta,
@@ -327,7 +358,43 @@ async function layoutUnit(
     for (const child of elkNode.children ?? []) collectEdges(child);
   };
   collectEdges(laid);
+  if (options.lean === "end") mirror(result);
   return result;
+}
+
+/**
+ * Mirror a laid-out unit across the flow direction (left-right when top-down,
+ * top-bottom when left-right). Nodes and groups are relative to their parent,
+ * so each is flipped within its parent's box; edges are absolute.
+ */
+function mirror(layout: FlowLayout): void {
+  const across = layout.direction === "LR" ? "y" : "x";
+  const extent = across === "x" ? "width" : "height";
+  const size = new Map<string, number>(
+    layout.groups.map((g) => [g.id, g[extent]]),
+  );
+  const flip = (box: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    parent?: string;
+  }) => {
+    const outer =
+      box.parent === undefined
+        ? layout[extent]
+        : (size.get(box.parent) ?? layout[extent]);
+    box[across] = outer - box[across] - box[extent];
+  };
+  for (const group of layout.groups) flip(group);
+  for (const node of layout.nodes) flip(node);
+  const point = (p: Point) => {
+    p[across] = layout[extent] - p[across];
+  };
+  for (const edge of layout.edges) {
+    for (const p of edge.points) point(p);
+    if (edge.labelPosition) point(edge.labelPosition);
+  }
 }
 
 /** Parents before the workflows they run, otherwise in source order. */
@@ -365,10 +432,10 @@ export async function layoutGraph(
   input: RenderInput,
   options: LayoutOptions = {},
 ): Promise<FlowLayout> {
-  const list = units(
-    input,
-    options.collapse ? { collapse: options.collapse } : {},
-  );
+  const list = units(input, {
+    ...(options.collapse ? { collapse: options.collapse } : {}),
+    ...(options.summary ? { summary: options.summary } : {}),
+  });
   const elk = await loadElk();
   const [only] = list;
   if (list.length === 1 && only && only.title === undefined) {

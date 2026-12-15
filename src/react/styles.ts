@@ -117,6 +117,19 @@ export const CSS = `
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.owg-note {
+  font-family: var(--owg-mono);
+  font-size: 10.5px;
+  line-height: 17px;
+  height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--owg-ink-3);
+}
+.owg-note[data-note="guard"] { color: var(--owg-fail); opacity: .8; }
+.owg-note[data-note="condition"] { font-style: italic; }
+.owg-note[data-note="collapsed"] { font-family: inherit; font-size: 11px; }
 .owg-node[data-status="failed"] .owg-sub { color: var(--owg-fail); }
 .owg-node[data-status="retrying"] .owg-sub { color: var(--owg-retry); }
 .owg-node[data-status="sleeping"] .owg-sub,

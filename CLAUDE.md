@@ -34,6 +34,7 @@ warnings denied.
 | `names.ts`                           | step names from expressions: literals, patterns, type-checker lookups                                         | Node          |
 | `tags.ts`                            | the `@openworkflow-step` / `-parallel` / `-inline` / `-workflow` JSDoc tags                                   | Node          |
 | `schema.ts`                          | the document types and `SCHEMA_VERSION`; mirrored by `schema/openworkflow-graph.schema.json`                  | anywhere      |
+| `summarize.ts`                       | `summarize`: the summary view, a smaller graph derived from the full one (hide, fold, merge twins, box)       | anywhere      |
 | `overlay.ts`                         | `RunOverlay`, `NodeRunState`, `NodeStatus`, `worseStatus`, `mergeNodeStates`                                  | anywhere      |
 | `match.ts`                           | `matchSteps`, `overlayFromSteps`: recorded step names onto nodes                                              | anywhere      |
 | `diff.ts`                            | `diffWorkflows`, `diffToMarkdown`: is a graph change safe for parked runs                                     | anywhere      |
@@ -48,6 +49,7 @@ warnings denied.
 | `react/icons.tsx`, `react/styles.ts` | icons and hues per step kind; the stylesheet, injected on first render                                        | browser       |
 
 Dependencies point one way: `schema` ← `overlay` ← `match`/`paths` ← `live`;
+`summarize` uses `schema` only, and `render/common` uses `summarize`;
 `diff` uses `schema` and `render/mermaid`;
 `render/*` uses `schema`, `overlay`, `collections`; `react/*` uses `render/common`
 and below. Nothing outside `extract.ts`, `builder.ts`, `names.ts`, `tags.ts`,

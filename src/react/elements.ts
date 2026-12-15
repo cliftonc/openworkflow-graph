@@ -11,11 +11,14 @@ import {
   overlayState,
 } from "../render/common.js";
 import type { GraphNode } from "../schema.js";
+import type { NodeNote } from "../summarize.js";
 import type { FlowLayout, Point } from "./layout.js";
 import { type Edge, MarkerType, type Node } from "@xyflow/react";
 
 export interface FlowNodeData extends Record<string, unknown> {
   node: GraphNode;
+  /** With `summary`, what it folded into this node. */
+  notes?: NodeNote[];
   status?: OverlayState;
   badge?: string;
   detail?: string;
@@ -99,6 +102,7 @@ function groupNodes(layout: FlowLayout): GroupNode[] {
 function sameNodeData(a: FlowNodeData, b: FlowNodeData): boolean {
   return (
     a.node === b.node &&
+    a.notes === b.notes &&
     a.status === b.status &&
     a.badge === b.badge &&
     a.detail === b.detail &&
@@ -138,6 +142,7 @@ export function flowElements(
     statusById.set(laid.id, status);
     const data: FlowNodeData = {
       node: laid.node,
+      ...(laid.notes ? { notes: laid.notes } : {}),
       direction: layout.direction,
       selected: laid.id === selectedId,
     };

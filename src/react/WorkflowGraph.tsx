@@ -5,6 +5,7 @@ import {
   units,
 } from "../render/common.js";
 import type { GraphNode } from "../schema.js";
+import type { NodeNote, SummaryOptions } from "../summarize.js";
 import {
   type FlowEdge,
   flowElements,
@@ -55,6 +56,16 @@ export interface WorkflowGraphProps {
   direction?: "TD" | "LR";
   /** Collapse helper subgraphs into single nodes: `true` for all, or ids. */
   collapse?: boolean | readonly string[];
+  /**
+   * Draw a summary (`summarize()`): hidden step kinds, guards and conditions
+   * folded into notes, large helpers collapsed. `true` for the defaults.
+   */
+  summary?: boolean | SummaryOptions;
+  /**
+   * Which side the main path leans to: `start` (default, left when top-down)
+   * or `end`, which mirrors the layout so exits peel off to the left.
+   */
+  lean?: "start" | "end";
   /** The rendered id of the selected node (`n3`, or `w1_n3` in a document). */
   selectedId?: string;
   onNodeClick?: (node: GraphNode, id: string, event: MouseEvent) => void;
@@ -131,6 +142,18 @@ function Handles({ direction }: { direction: "TD" | "LR" }): ReactElement {
   );
 }
 
+/** A folded note as the node shows it. */
+function noteText(note: NodeNote): string {
+  switch (note.kind) {
+    case "guard":
+      return `stops if ${note.text}`;
+    case "condition":
+      return `only if ${note.text}`;
+    case "collapsed":
+      return `${note.text} inside`;
+  }
+}
+
 function stepSubtitle(data: FlowNodeData): string {
   const { node } = data;
   if (data.detail) return data.detail;
@@ -189,6 +212,16 @@ const FlowNode = memo(function FlowNode({
               {node.label}
             </div>
             {sub ? <div className="owg-sub">{sub}</div> : null}
+            {data.notes?.map((n, i) => (
+              <div
+                key={i}
+                className="owg-note"
+                data-note={n.kind}
+                title={noteText(n)}
+              >
+                {noteText(n)}
+              </div>
+            ))}
           </div>
         </div>
       );
@@ -365,6 +398,8 @@ function Graph(props: WorkflowGraphProps): ReactElement {
     overlay,
     direction = "TD",
     collapse = false,
+    summary = true,
+    lean = "start",
     selectedId,
     followActive = true,
     minimap = true,
@@ -375,6 +410,8 @@ function Graph(props: WorkflowGraphProps): ReactElement {
   const collapseKey = Array.isArray(collapse)
     ? collapse.join(",")
     : String(collapse);
+  // options compared by value: a new object with the same content keeps the layout
+  const summaryKey = JSON.stringify(summary);
 
   const onLayoutError = useRef(props.onLayoutError);
   onLayoutError.current = props.onLayoutError;
@@ -384,7 +421,12 @@ function Graph(props: WorkflowGraphProps): ReactElement {
     let alive = true;
     const run = async () => {
       try {
-        const next = await layoutGraph(graph, { direction, collapse });
+        const next = await layoutGraph(graph, {
+          direction,
+          collapse,
+          summary,
+          lean,
+        });
         if (alive) setLayout(next);
       } catch (error) {
         if (!alive) return;
@@ -396,20 +438,21 @@ function Graph(props: WorkflowGraphProps): ReactElement {
     return () => {
       alive = false;
     };
-    // `collapse` is compared by value, through collapseKey
-  }, [graph, direction, collapseKey]);
+    // `collapse` and `summary` are compared by value, through their keys
+  }, [graph, direction, collapseKey, summaryKey, lean]);
 
   // overlays mapped per workflow (and through collapse) by the shared renderer logic
   const overlays = useMemo(() => {
     const map = new Map<string, RunOverlay | undefined>();
     for (const unit of units(graph, {
       collapse,
+      summary,
       ...(overlay ? { overlay } : {}),
     })) {
       map.set(unit.prefix, unit.overlay);
     }
     return map;
-  }, [graph, overlay, collapseKey]);
+  }, [graph, overlay, collapseKey, summaryKey]);
 
   // the last elements, so unchanged nodes and edges keep their identity
   const built = useRef<FlowElements | undefined>(undefined);

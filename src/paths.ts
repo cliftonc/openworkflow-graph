@@ -124,3 +124,29 @@ export function pathToEnd(graph: Graph, from: string | undefined): string[] {
   });
   return found ? [...found.between, found.target] : [];
 }
+
+/**
+ * Of `candidates`, the one nearest `from` along the graph's edges, through
+ * nodes of any type; `undefined` when none can be reached. Breaks a tie
+ * between nodes that share a step name (one helper called on two branches)
+ * by where the run was before.
+ */
+export function nearestReachable(
+  graph: Graph,
+  from: string,
+  candidates: ReadonlySet<string>,
+): string | undefined {
+  const { outgoing } = routes(graph);
+  const queue: string[] = [from];
+  const seen = new Set<string>([from]);
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of outgoing.get(queue[i] ?? "") ?? []) {
+      if (candidates.has(next)) return next;
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return undefined;
+}

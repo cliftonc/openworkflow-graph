@@ -1,6 +1,7 @@
 import { matchSteps, overlayFromSteps } from "../src/match.js";
-import type { Graph, GraphNode } from "../src/schema.js";
+import type { Graph, GraphDocument, GraphNode } from "../src/schema.js";
 import { workflow } from "./support.js";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("matchSteps", () => {
@@ -206,5 +207,39 @@ describe("overlayFromSteps", () => {
         .filter((n) => visited.includes(n.id))
         .map((n) => n.type),
     ).toEqual(["start", "fork", "step", "step"]);
+  });
+});
+
+describe("a helper called on two branches", () => {
+  // pr-review calls postReview() after `review` and, on the other branch,
+  // after `reconcile`: two nodes per post-review step name
+  const doc = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/lastlight/pr-review.json", import.meta.url),
+      "utf8",
+    ),
+  ) as GraphDocument;
+  const graph = doc.workflows[0]?.graph as Graph;
+  const label = (id: string) => graph.nodes.find((n) => n.id === id);
+
+  it("matches the steps after each branch to that branch's frame", () => {
+    const frame = (step: string) => {
+      const { matched } = matchSteps(graph, [
+        step,
+        "post-review:plan",
+        "post-review:publish",
+        "post-review:ledger",
+      ]);
+      expect(matched[1]?.ambiguous).toBe(true);
+      const frames = new Set(
+        matched.slice(1).map((m) => label(m.node.id)?.subgraph),
+      );
+      expect(frames.size).toBe(1);
+      return [...frames][0];
+    };
+    expect(
+      graph.nodes.filter((n) => n.label === "post-review:plan"),
+    ).toHaveLength(2);
+    expect(frame("review")).not.toBe(frame("reconcile"));
   });
 });

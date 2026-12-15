@@ -9,6 +9,7 @@ export interface FlowProps {
   overlay?: RunOverlay;
   direction: "TD" | "LR";
   collapse: boolean;
+  summary: boolean;
   selectedId?: string;
   onClick: (id: string) => void;
   onEnter: (id: string, x: number, y: number) => void;
@@ -37,6 +38,7 @@ export function renderFlow(el: HTMLElement, props: FlowProps): void {
       graph={props.graph}
       direction={props.direction}
       collapse={props.collapse}
+      summary={props.summary}
       {...(props.overlay ? { overlay: props.overlay } : {})}
       {...(props.selectedId ? { selectedId: props.selectedId } : {})}
       onNodeClick={onNodeClick}

@@ -387,10 +387,13 @@ const dot = toDot(document); // every workflow, with child workflow links
   document, one workflow, or a bare `graph`. A document with several
   workflows draws each in its own cluster, with a dashed `runs` edge from each
   `runWorkflow` step to the child's start node. Options: `overlay`, `collapse`
-  (`true` or a list of subgraph ids), `maxLabelLength` (default 60), and
-  `direction` (`"TD"` or `"LR"`).
+  (`true` or a list of subgraph ids), `summary` (`true` or
+  `SummaryOptions`, see [Summary View](#summary-view)), `maxLabelLength`
+  (default 60), and `direction` (`"TD"` or `"LR"`).
 - `collapseSubgraphs(graph, ids?)` replaces helper subgraphs with single `call`
   nodes and reroutes their edges.
+- `summarize(graph, options?)` derives the smaller graph the summary view
+  draws. See [Summary View](#summary-view).
 - `opaqueCount(document)` totals the opaque nodes, and
   `opaqueNameCount(document)` the steps with an opaque name.
 - `matchSteps`, `overlayFromSteps` and `overlayFromAttempts` put a run on the
@@ -400,6 +403,44 @@ const dot = toDot(document); // every workflow, with child workflow links
 
 The renderers only read the JSON, so a host can store the document and render
 it later without the source.
+
+### Summary View
+
+The extracted graph follows the code exactly: every helper call is a frame,
+every `if` a branch, every step a node. Step matching and `diffWorkflows` need
+that, but on a real workflow it is a lot to read. The summary view draws a
+smaller graph with the same steps and the decisions between them. The React
+component draws it by default (`summary={false}` draws the full graph); the
+static renderers draw it when asked (`toDot(doc, { summary: true })`), since
+their output is often used to review a change.
+
+`summarize(graph, options?)` returns `{ graph, notes, mapping, carried }`:
+
+1. Steps of the kinds in `hide` are removed and their edges joined. A host
+   that records status messages as steps (`hide: ["notify"]`) uses this.
+2. Branches are folded, repeatedly: a branch whose arms meet again is
+   removed; a guard (`if (!ok) return`) becomes a "stops if …" note on the
+   step before it; an optional step (`if (flag) step()`) gets an "only if …"
+   note.
+3. A helper called at two places with the same steps, leading to the same
+   place, is drawn once with both callers pointing at it.
+4. While more than `maxNodes` (default 30) remain, the largest innermost helper
+   is drawn as one box noting how many steps it holds. Innermost first keeps a
+   pipeline's stages visible and boxes the retry and fan-out machinery inside
+   them. The workflow function's own body is never boxed.
+
+| Option           | Default | Description                                                    |
+| ---------------- | ------- | -------------------------------------------------------------- |
+| `hide`           | `[]`    | step kinds to leave out                                        |
+| `maxNodes`       | `30`    | box helpers while more nodes than this remain; `0` never boxes |
+| `foldGuards`     | `true`  | fold early returns into "stops if …" notes                     |
+| `foldConditions` | `true`  | fold optional steps' conditions into "only if …" notes         |
+
+`mapping` says which shown node stands for each removed one, and a run overlay
+moves along it: a boxed helper shows the most pressing state of the steps
+inside it. Only the steps inside a box, and a helper's second copy, add to the
+shown node's state (`carried`); a hidden step or a folded branch moves the
+run's path and nothing else.
 
 ### Browser-Safe Entry Points
 
@@ -411,7 +452,7 @@ graphs in a browser or a dashboard, import from the subpaths that don't:
 | `openworkflow-graph/diff`   | `diffWorkflows`, `diffToMarkdown`, `DEFAULT_PARK_KINDS`, and their types  |
 | `openworkflow-graph/match`  | `matchSteps`, `overlayFromSteps`, and their types                         |
 | `openworkflow-graph/live`   | `overlayFromAttempts`, `errorMessage`, `worseStatus`, and their types     |
-| `openworkflow-graph/render` | `toDot`, `toMermaid`, `collapseSubgraphs`, `RenderInput`, `RenderOptions` |
+| `openworkflow-graph/render` | `toDot`, `toMermaid`, `collapseSubgraphs`, `summarize`, and their types   |
 | `openworkflow-graph/schema` | `SCHEMA_VERSION` and the document types (`GraphDocument`, `GraphNode`, …) |
 | `openworkflow-graph/react`  | `WorkflowGraph`, `layoutGraph`, `nodeSize`, `WORKFLOW_GRAPH_CSS`          |
 
@@ -445,10 +486,12 @@ Nodes are ranked by:
    wildcards, so `reviewer:fix:2` matches `reviewer:fix:*` rather than
    `*:fix:*`
 
-When several nodes still tie, the first is chosen, `ambiguous` is `true`, and
-`alternatives` lists the other node ids, so a host can show the choice as
-uncertain. A helper inlined at two call sites with the same names is the
-usual cause.
+When several nodes still tie, the one the run can reach from the step matched
+before it wins (trying earlier steps, then the start node), else the first.
+`ambiguous` is `true` and `alternatives` lists the other node ids, so a host
+can show the choice as uncertain. A helper inlined at two call sites with the
+same names is the usual cause: a run that went down one branch matches the
+helper's steps on that branch.
 
 `overlayFromSteps(workflow, recorded, { parked? })` builds the overlay the
 renderers take, from the same entries as `matchSteps`. It marks the start node
@@ -595,23 +638,26 @@ Import React Flow's stylesheet yourself, once. The component's own CSS is
 added to the document in a `<style id="owg-styles">` element the first time it
 renders. The component fills its parent, so give the parent a height.
 
-| Prop                                                  | Default | Description                                                                  |
-| ----------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `graph`                                               |         | a `GraphDocument`, one workflow, or a bare `graph`                           |
-| `overlay`                                             |         | from `overlayFromAttempts` or `overlayFromSteps`                             |
-| `direction`                                           | `"TD"`  | `"TD"` or `"LR"`                                                             |
-| `collapse`                                            | `false` | `true`, or a list of subgraph ids, to draw helpers as single nodes           |
-| `selectedId`                                          |         | the rendered id of the node to mark selected                                 |
-| `onNodeClick`, `onNodeMouseEnter`, `onNodeMouseLeave` |         | called with `(node, id, event)`: the `GraphNode`, its rendered id, the event |
-| `followActive`                                        | `true`  | pan to the running, parked or failed node when it leaves the view            |
-| `minimap`, `controls`                                 | `true`  | show the minimap and the zoom buttons                                        |
-| `onLayoutError`                                       |         | called if the layout fails; without it the error goes to `console.error`     |
-| `className`, `style`                                  |         | for the root element                                                         |
+| Prop                                                  | Default   | Description                                                                  |
+| ----------------------------------------------------- | --------- | ---------------------------------------------------------------------------- |
+| `graph`                                               |           | a `GraphDocument`, one workflow, or a bare `graph`                           |
+| `overlay`                                             |           | from `overlayFromAttempts` or `overlayFromSteps`                             |
+| `direction`                                           | `"TD"`    | `"TD"` or `"LR"`                                                             |
+| `summary`                                             | `true`    | draw the [summary](#summary-view): `true`, `false`, or `SummaryOptions`      |
+| `collapse`                                            | `false`   | `true`, or a list of subgraph ids, to draw helpers as single nodes           |
+| `lean`                                                | `"start"` | `"end"` mirrors the layout, so the main path runs down the right             |
+| `selectedId`                                          |           | the rendered id of the node to mark selected                                 |
+| `onNodeClick`, `onNodeMouseEnter`, `onNodeMouseLeave` |           | called with `(node, id, event)`: the `GraphNode`, its rendered id, the event |
+| `followActive`                                        | `true`    | pan to the running, parked or failed node when it leaves the view            |
+| `minimap`, `controls`                                 | `true`    | show the minimap and the zoom buttons                                        |
+| `onLayoutError`                                       |           | called if the layout fails; without it the error goes to `console.error`     |
+| `className`, `style`                                  |           | for the root element                                                         |
 
 A rendered id is the node's id for a single workflow (`n3`), and prefixed with
 the workflow's position in a document with several (`w1_n3`).
 
-The layout depends on `graph`, `direction` and `collapse`, and nothing else.
+The layout depends on `graph`, `direction`, `summary`, `collapse` and `lean`,
+and nothing else.
 A new `overlay` restyles the nodes whose state changed and leaves the rest
 alone, so it is cheap to pass a fresh one every second. Keep `graph` the same
 object between renders, though: a new object, such as one parsed from JSON on
@@ -623,7 +669,7 @@ Colours are CSS variables on `.owg-root` (`--owg-ok`, `--owg-run`,
 them in your own stylesheet. `WORKFLOW_GRAPH_CSS` is the stylesheet as a
 string, for server rendering or a shadow root.
 
-`layoutGraph(input, { direction?, collapse? })` is the layout on its own, for
+`layoutGraph(input, { direction?, summary?, collapse?, lean? })` is the layout on its own, for
 drawing with something else. It resolves to
 `{ groups, nodes, edges, width, height, direction }`: node and group boxes are
 relative to their `parent`, edge `points` are absolute, and each workflow of a

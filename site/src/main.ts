@@ -5,7 +5,12 @@ import { type Frame, frames, type Scenario } from "./sim.ts";
 import "@fontsource-variable/geist-mono";
 import { overlayFromAttempts } from "openworkflow-graph/live";
 import { matchSteps, type RunOverlay } from "openworkflow-graph/match";
-import { collapseSubgraphs, toDot, toMermaid } from "openworkflow-graph/render";
+import {
+  collapseSubgraphs,
+  summarize,
+  toDot,
+  toMermaid,
+} from "openworkflow-graph/render";
 import type {
   GraphDocument,
   GraphNode,
@@ -56,6 +61,7 @@ const S = {
   renderer: "flow" as Renderer,
   dir: "TD" as "TD" | "LR",
   collapse: false,
+  summary: true,
   tab: "source" as Tab,
   scenario: undefined as Scenario | undefined,
   frames: [] as Frame[],
@@ -123,9 +129,8 @@ function buildIndex(): void {
   const { workflows } = S.ex.document;
   workflows.forEach((workflow, i) => {
     const prefix = workflows.length > 1 ? `w${String(i)}_` : "";
-    const graph = S.collapse
-      ? collapseSubgraphs(workflow.graph)
-      : workflow.graph;
+    const shown = S.summary ? summarize(workflow.graph).graph : workflow.graph;
+    const graph = S.collapse ? collapseSubgraphs(shown) : shown;
     for (const node of graph.nodes) {
       nodeIndex.set(prefix + node.id, { node, workflow });
     }
@@ -163,6 +168,7 @@ async function render(refit: boolean): Promise<void> {
       ...(S.overlay ? { overlay: S.overlay } : {}),
       direction: S.dir,
       collapse: S.collapse,
+      summary: S.summary,
       ...(S.selected ? { selectedId: S.selected } : {}),
       onClick: (id) => select(id),
       onEnter: (id, x, y) => showTooltip(id, x, y),
@@ -177,6 +183,7 @@ async function render(refit: boolean): Promise<void> {
   const options = {
     direction: S.dir,
     collapse: S.collapse,
+    summary: S.summary,
     ...(S.overlay ? { overlay: S.overlay } : {}),
   };
   S.text =
@@ -559,6 +566,7 @@ function renderPanel(): void {
           : (S.tab === "dot" ? toDot : toMermaid)(S.ex.document, {
               direction: S.dir,
               collapse: S.collapse,
+              summary: S.summary,
               ...(S.overlay ? { overlay: S.overlay } : {}),
             });
       body.innerHTML = `<pre class="plain">${esc(text)}</pre>`;
@@ -753,6 +761,13 @@ segment("direction", S.dir, (v) => {
 
 $<HTMLInputElement>("collapse").addEventListener("change", (e) => {
   S.collapse = (e.target as HTMLInputElement).checked;
+  S.selected = undefined;
+  buildIndex();
+  void render(true);
+});
+
+$<HTMLInputElement>("summary").addEventListener("change", (e) => {
+  S.summary = (e.target as HTMLInputElement).checked;
   S.selected = undefined;
   buildIndex();
   void render(true);

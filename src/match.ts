@@ -1,5 +1,5 @@
 import type { RunOverlay } from "./overlay.js";
-import { visitedThrough } from "./paths.js";
+import { nearestReachable, visitedThrough } from "./paths.js";
 import type { Graph, GraphNode, WorkflowGraph } from "./schema.js";
 
 /**
@@ -131,16 +131,22 @@ function compare(a: Score, b: Score): number {
  * recorded kind beats one of another kind; then exact names beat names with
  * OpenWorkflow's `:N` suffix stripped, which beat patterns; among patterns
  * the most specific wins: more literal text, then fewer wildcards. When
- * several nodes still tie, the first is chosen, `ambiguous` is set and the
- * others are listed in `alternatives`.
+ * several nodes still tie (one helper called on two branches), the one
+ * nearest the step matched before it wins, trying earlier steps and then the
+ * start node when none can be reached, else the first; `ambiguous` is set and
+ * the others are listed in `alternatives`.
  */
 export function matchSteps(
   input: Graph | WorkflowGraph,
   recorded: readonly RecordedStep[],
 ): MatchResult {
-  const steps = graphOf(input)
-    .nodes.filter((n) => n.type === "step")
+  const graph = graphOf(input);
+  const steps = graph.nodes
+    .filter((n) => n.type === "step")
     .map((node) => candidate(node));
+  // where the run has been, most recent last: ties go to the node it can reach
+  const start = graph.nodes.find((n) => n.type === "start");
+  const anchors: string[] = start ? [start.id] : [];
   const matched: StepMatch[] = [];
   const unmatched: string[] = [];
   for (const entry of recorded) {
@@ -164,8 +170,22 @@ export function matchSteps(
         nodes.push(node);
       }
     }
+    if (nodes.length > 1) {
+      const ids = new Set(nodes.map((n) => n.id));
+      for (let i = anchors.length - 1; i >= 0; i--) {
+        const near = nearestReachable(graph, anchors[i] ?? "", ids);
+        if (near !== undefined) {
+          nodes = [
+            ...nodes.filter((n) => n.id === near),
+            ...nodes.filter((n) => n.id !== near),
+          ];
+          break;
+        }
+      }
+    }
     const [node, ...others] = nodes;
     if (node) {
+      anchors.push(node.id);
       matched.push({
         stepName,
         ...(kind === undefined ? {} : { kind }),

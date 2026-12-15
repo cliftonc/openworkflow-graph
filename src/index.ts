@@ -37,10 +37,14 @@ export {
 } from "./overlay.js";
 export {
   collapseSubgraphs,
+  summarize,
   toDot,
   toMermaid,
+  type GraphSummary,
+  type NodeNote,
   type RenderInput,
   type RenderOptions,
+  type SummaryOptions,
 } from "./render/index.js";
 export {
   INLINE_TAG,

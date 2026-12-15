@@ -13,6 +13,7 @@ import type {
   Subgraph,
   WorkflowGraph,
 } from "../schema.js";
+import { type NodeNote, summarize, type SummaryOptions } from "../summarize.js";
 
 /** Anything a renderer accepts: a whole document, one workflow, or a graph. */
 export type RenderInput = GraphDocument | WorkflowGraph | Graph;
@@ -25,6 +26,11 @@ export interface RenderOptions {
    * a list of subgraph ids.
    */
   collapse?: boolean | readonly string[];
+  /**
+   * Draw a summary instead of the whole graph (`summarize()`): `true` for
+   * the defaults, or options. Applied before `collapse`.
+   */
+  summary?: boolean | SummaryOptions;
   /** Truncate label lines to this many characters (default 60). */
   maxLabelLength?: number;
   /** Layout direction (default top-down). */
@@ -39,6 +45,8 @@ export interface RenderUnit {
   name: string | null;
   graph: Graph;
   overlay?: RunOverlay;
+  /** With `summary`, what it folded into each node. */
+  notes?: Record<string, NodeNote[]>;
 }
 
 /** A link from a `runWorkflow` node to the child workflow's start node. */
@@ -58,21 +66,43 @@ export function units(
   input: RenderInput,
   options: RenderOptions,
 ): RenderUnit[] {
-  const { collapse, overlay } = options;
+  const { collapse, overlay, summary } = options;
   const prepare = (
     graph: Graph,
     withOverlay: boolean,
-  ): { graph: Graph; overlay?: RunOverlay } => {
-    const result: { graph: Graph; overlay?: RunOverlay } = {
-      graph: collapse
-        ? collapseSubgraphs(graph, collapse === true ? undefined : collapse)
-        : graph,
-    };
-    if (overlay && withOverlay) {
-      result.overlay = collapse
-        ? mapOverlay(graph, overlay, collapse)
-        : overlay;
+  ): {
+    graph: Graph;
+    overlay?: RunOverlay;
+    notes?: Record<string, NodeNote[]>;
+  } => {
+    let shown = graph;
+    let mapped = overlay && withOverlay ? overlay : undefined;
+    const result: {
+      graph: Graph;
+      overlay?: RunOverlay;
+      notes?: Record<string, NodeNote[]>;
+    } = { graph };
+    if (summary) {
+      const s = summarize(shown, summary === true ? {} : summary);
+      shown = s.graph;
+      result.notes = s.notes;
+      if (mapped)
+        mapped = remapOverlay(
+          mapped,
+          (id) => s.mapping.get(id) ?? id,
+          (id) => !s.mapping.has(id) || s.carried.has(id),
+        );
     }
+    if (collapse) {
+      const ids = collapse === true ? undefined : collapse;
+      if (mapped) {
+        const mapping = collapseMapping(shown, ids);
+        mapped = remapOverlay(mapped, (id) => mapping.get(id) ?? id);
+      }
+      shown = collapseSubgraphs(shown, ids);
+    }
+    result.graph = shown;
+    if (mapped) result.overlay = mapped;
     return result;
   };
   if (
@@ -136,16 +166,12 @@ export function childLinks(list: RenderUnit[]): ChildLink[] {
   return links;
 }
 
-function mapOverlay(
-  graph: Graph,
+/** An overlay with each node id moved by `map`; nodes landing together merge. */
+function remapOverlay(
   overlay: RunOverlay,
-  collapse: true | readonly string[],
+  map: (id: string) => string,
+  carries: (id: string) => boolean = () => true,
 ): RunOverlay {
-  const mapping = collapseMapping(
-    graph,
-    collapse === true ? undefined : collapse,
-  );
-  const map = (id: string): string => mapping.get(id) ?? id;
   const result: RunOverlay = {};
   if (overlay.visited) {
     result.visited = [...new Set(overlay.visited.map(map))];
@@ -163,9 +189,10 @@ function mapOverlay(
     result.run = overlay.run;
   }
   if (overlay.states) {
-    // a collapsed node shows the most pressing state of what it replaced
+    // a node standing for several shows the most pressing state among them
     const states: Record<string, NodeRunState> = {};
     for (const [id, state] of Object.entries(overlay.states)) {
+      if (!carries(id)) continue;
       const target = map(id);
       const previous = states[target];
       states[target] = previous ? mergeNodeStates(previous, state) : state;

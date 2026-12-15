@@ -138,7 +138,7 @@ describe.skipIf(!built)("browser-safe entry points", () => {
       expect(JSON.parse(result.stdout)).toEqual({
         live: ["errorMessage", "overlayFromAttempts", "worseStatus"],
         match: ["matchSteps", "overlayFromSteps"],
-        render: ["collapseSubgraphs", "toDot", "toMermaid"],
+        render: ["collapseSubgraphs", "summarize", "toDot", "toMermaid"],
         schema: ["SCHEMA_VERSION"],
         blocked: true,
       });

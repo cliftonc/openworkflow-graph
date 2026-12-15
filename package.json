@@ -1,6 +1,6 @@
 {
   "name": "openworkflow-graph",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Static flow graphs for OpenWorkflow workflows: extract steps, branches, loops and parallel fan-out from source, and render them as Graphviz DOT or Mermaid",
   "keywords": [
     "durable execution",

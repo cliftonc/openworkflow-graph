@@ -15,4 +15,5 @@ export {
   type LayoutOptions,
   type Point,
 } from "./layout.js";
+export type { NodeNote, SummaryOptions } from "../summarize.js";
 export { CSS as WORKFLOW_GRAPH_CSS } from "./styles.js";
