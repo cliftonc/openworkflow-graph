@@ -565,6 +565,19 @@ table.attempts tr.fresh td {
   }
 }
 
+.picked-run {
+  border: 1px solid #c9bcff;
+  background: #f5f2ff;
+  color: #3b2a8f;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+
+.attempts tr.picked td {
+  background: #f0ebff;
+}
+
 .unmatched {
   border: 1px solid #f3d19e;
   background: #fff8ec;

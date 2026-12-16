@@ -1,4 +1,4 @@
-import type { RunOverlay } from "../overlay.js";
+import type { RunInstance, RunOverlay } from "../overlay.js";
 import {
   type OverlayState,
   type RenderInput,
@@ -12,10 +12,16 @@ import {
   type FlowElements,
   type FlowNodeData,
   type GroupNode,
+  runLabels,
   type StepNode,
 } from "./elements.js";
 import { Icon, stepKind } from "./icons.js";
-import { type FlowLayout, layoutGraph, type Point } from "./layout.js";
+import {
+  type FlowLayout,
+  layoutGraph,
+  type Point,
+  RUN_TILES_MAX,
+} from "./layout.js";
 import { injectStyles } from "./styles.js";
 import {
   Background,
@@ -34,10 +40,12 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import {
+  createContext,
   type CSSProperties,
   memo,
   type MouseEvent,
   type ReactElement,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -68,7 +76,20 @@ export interface WorkflowGraphProps {
   lean?: "start" | "end";
   /** The rendered id of the selected node (`n3`, or `w1_n3` in a document). */
   selectedId?: string;
+  /** The step name of the selected run, drawn selected among its step's run boxes. */
+  selectedRun?: string;
   onNodeClick?: (node: GraphNode, id: string, event: MouseEvent) => void;
+  /**
+   * A click on one run of a step that has several (a fan-out item, a loop
+   * iteration): each gets its own box inside the step. Without it the boxes
+   * still show each run's status, and a click goes to `onNodeClick`.
+   */
+  onRunClick?: (
+    node: GraphNode,
+    id: string,
+    run: RunInstance,
+    event: MouseEvent,
+  ) => void;
   onNodeMouseEnter?: (node: GraphNode, id: string, event: MouseEvent) => void;
   onNodeMouseLeave?: (node: GraphNode, id: string, event: MouseEvent) => void;
   /** Pan to keep the running or parked node in view as the overlay changes (default true). */
@@ -169,7 +190,67 @@ function stepSubtitle(data: FlowNodeData): string {
   return "";
 }
 
+type RunHandler = NonNullable<WorkflowGraphProps["onRunClick"]>;
+/** The host's run click handler: through context, so node data stays plain. */
+const RunClickContext = createContext<RunHandler | undefined>(undefined);
+
+const RUN_STATUS_ICON: Record<string, string> = {
+  succeeded: "✓",
+  failed: "✕",
+  retrying: "↻",
+  running: "…",
+  waiting: "⏸",
+  sleeping: "⏸",
+  canceled: "–",
+};
+
+function RunTiles({
+  data,
+  id,
+}: {
+  data: FlowNodeData;
+  id: string;
+}): ReactElement | null {
+  const onRun = useContext(RunClickContext);
+  const runs = data.runs;
+  if (!runs) return null;
+  const shown = runs.slice(0, RUN_TILES_MAX);
+  const labels = runLabels(shown.map((r) => r.name));
+  return (
+    <div className="owg-runs nodrag nopan">
+      {shown.map((run, i) => (
+        <button
+          key={run.name}
+          type="button"
+          className={`owg-run${data.selectedRun === run.name ? " owg-run-selected" : ""}`}
+          data-status={run.status}
+          title={`${run.name} — ${run.status}${run.attempts > 1 ? ` (${String(run.attempts)} attempts)` : ""}${run.detail ? `: ${run.detail}` : ""}`}
+          onClick={
+            onRun
+              ? (event) => {
+                  event.stopPropagation();
+                  onRun(data.node, id, run, event);
+                }
+              : undefined
+          }
+        >
+          <span className="owg-run-icon">
+            {RUN_STATUS_ICON[run.status] ?? ""}
+          </span>
+          <span className="owg-run-label">{labels[i]}</span>
+        </button>
+      ))}
+      {runs.length > shown.length ? (
+        <span className="owg-run owg-run-more">
+          +{String(runs.length - shown.length)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 const FlowNode = memo(function FlowNode({
+  id,
   data,
 }: NodeProps<StepNode>): ReactElement {
   const { node, status, direction, selected } = data;
@@ -189,7 +270,7 @@ const FlowNode = memo(function FlowNode({
       return (
         <div
           className={cls(
-            `owg-step${node.type === "opaque" ? " owg-opaque" : ""}`,
+            `owg-step${node.type === "opaque" ? " owg-opaque" : ""}${data.runs ? " owg-has-runs" : ""}`,
           )}
           data-status={status}
           style={{ "--h": kind.hue } as CSSProperties}
@@ -223,6 +304,7 @@ const FlowNode = memo(function FlowNode({
               </div>
             ))}
           </div>
+          <RunTiles data={data} id={id} />
         </div>
       );
     }
@@ -401,6 +483,7 @@ function Graph(props: WorkflowGraphProps): ReactElement {
     summary = true,
     lean = "start",
     selectedId,
+    selectedRun,
     followActive = true,
     minimap = true,
     controls = true,
@@ -416,7 +499,30 @@ function Graph(props: WorkflowGraphProps): ReactElement {
   const onLayoutError = useRef(props.onLayoutError);
   onLayoutError.current = props.onLayoutError;
 
-  // layout depends on the graph's shape only, never on the overlay
+  // overlays mapped per workflow (and through collapse) by the shared
+  // renderer logic, and how many run boxes each step draws
+  const { overlays, runs } = useMemo(() => {
+    const map = new Map<string, RunOverlay | undefined>();
+    const counts: Record<string, number> = {};
+    for (const unit of units(graph, {
+      collapse,
+      summary,
+      ...(overlay ? { overlay } : {}),
+    })) {
+      map.set(unit.prefix, unit.overlay);
+      for (const node of unit.graph.nodes) {
+        if (node.type !== "step") continue;
+        const n = unit.overlay?.states?.[node.id]?.instances?.length ?? 0;
+        if (n > 1) counts[unit.prefix + node.id] = n;
+      }
+    }
+    return { overlays: map, runs: counts };
+  }, [graph, overlay, collapseKey, summaryKey]);
+  // the layout reads the counts by value: only a new run moves anything
+  const runsKey = JSON.stringify(runs);
+
+  // layout depends on the graph's shape and each step's run count, never on
+  // run status
   useEffect(() => {
     let alive = true;
     const run = async () => {
@@ -426,6 +532,7 @@ function Graph(props: WorkflowGraphProps): ReactElement {
           collapse,
           summary,
           lean,
+          runs,
         });
         if (alive) setLayout(next);
       } catch (error) {
@@ -439,29 +546,16 @@ function Graph(props: WorkflowGraphProps): ReactElement {
       alive = false;
     };
     // `collapse` and `summary` are compared by value, through their keys
-  }, [graph, direction, collapseKey, summaryKey, lean]);
-
-  // overlays mapped per workflow (and through collapse) by the shared renderer logic
-  const overlays = useMemo(() => {
-    const map = new Map<string, RunOverlay | undefined>();
-    for (const unit of units(graph, {
-      collapse,
-      summary,
-      ...(overlay ? { overlay } : {}),
-    })) {
-      map.set(unit.prefix, unit.overlay);
-    }
-    return map;
-  }, [graph, overlay, collapseKey, summaryKey]);
+  }, [graph, direction, collapseKey, summaryKey, lean, runsKey]);
 
   // the last elements, so unchanged nodes and edges keep their identity
   const built = useRef<FlowElements | undefined>(undefined);
   const elements = useMemo(() => {
     built.current = layout
-      ? flowElements(layout, overlays, selectedId, built.current)
+      ? flowElements(layout, overlays, selectedId, built.current, selectedRun)
       : undefined;
     return built.current;
-  }, [layout, overlays, selectedId]);
+  }, [layout, overlays, selectedId, selectedRun]);
   const activeId = elements?.activeId;
 
   const flow = useReactFlow();
@@ -521,7 +615,7 @@ function Graph(props: WorkflowGraphProps): ReactElement {
     }
   }, [activeId, followActive, flow]);
 
-  const { onNodeClick, onNodeMouseEnter, onNodeMouseLeave } = props;
+  const { onNodeClick, onNodeMouseEnter, onNodeMouseLeave, onRunClick } = props;
   const onClick = useMemo(() => nodeHandler(onNodeClick), [onNodeClick]);
   const onEnter = useMemo(
     () => nodeHandler(onNodeMouseEnter),
@@ -533,44 +627,46 @@ function Graph(props: WorkflowGraphProps): ReactElement {
   );
 
   return (
-    <div
-      ref={container}
-      className={`owg-root${props.className ? ` ${props.className}` : ""}`}
-      style={props.style}
-    >
-      <ReactFlow<AnyNode, FlowEdge>
-        nodes={elements?.nodes ?? NO_NODES}
-        edges={elements?.edges ?? NO_EDGES}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesFocusable={false}
-        minZoom={MIN_ZOOM}
-        maxZoom={MAX_ZOOM}
-        {...(onClick ? { onNodeClick: onClick } : {})}
-        {...(onEnter ? { onNodeMouseEnter: onEnter } : {})}
-        {...(onLeave ? { onNodeMouseLeave: onLeave } : {})}
+    <RunClickContext.Provider value={onRunClick}>
+      <div
+        ref={container}
+        className={`owg-root${props.className ? ` ${props.className}` : ""}`}
+        style={props.style}
       >
-        <Background
-          variant={BackgroundVariant.Dots}
-          gap={18}
-          size={1.2}
-          color="#d6d2e2"
-        />
-        {controls ? <Controls showInteractive={false} /> : null}
-        {minimap ? (
-          <MiniMap
-            pannable
-            zoomable
-            maskColor="rgba(245,244,248,0.7)"
-            nodeColor={minimapNodeColor}
-            nodeStrokeColor={minimapNodeStroke}
-            nodeBorderRadius={6}
+        <ReactFlow<AnyNode, FlowEdge>
+          nodes={elements?.nodes ?? NO_NODES}
+          edges={elements?.edges ?? NO_EDGES}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          edgesFocusable={false}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          {...(onClick ? { onNodeClick: onClick } : {})}
+          {...(onEnter ? { onNodeMouseEnter: onEnter } : {})}
+          {...(onLeave ? { onNodeMouseLeave: onLeave } : {})}
+        >
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={18}
+            size={1.2}
+            color="#d6d2e2"
           />
-        ) : null}
-      </ReactFlow>
-    </div>
+          {controls ? <Controls showInteractive={false} /> : null}
+          {minimap ? (
+            <MiniMap
+              pannable
+              zoomable
+              maskColor="rgba(245,244,248,0.7)"
+              nodeColor={minimapNodeColor}
+              nodeStrokeColor={minimapNodeStroke}
+              nodeBorderRadius={6}
+            />
+          ) : null}
+        </ReactFlow>
+      </div>
+    </RunClickContext.Provider>
   );
 }
 

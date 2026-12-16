@@ -1,6 +1,6 @@
 import { overlayFromAttempts } from "../src/live.js";
 import type { RunOverlay } from "../src/overlay.js";
-import { flowElements } from "../src/react/elements.js";
+import { flowElements, runLabels } from "../src/react/elements.js";
 import { layoutGraph } from "../src/react/layout.js";
 import { fixture } from "./support.js";
 import { describe, expect, it } from "vitest";
@@ -127,5 +127,27 @@ describe("flowElements", () => {
       first,
     );
     expect(next.nodes.some((n, i) => n === first.nodes[i])).toBe(false);
+  });
+});
+
+describe("runLabels", () => {
+  it("keeps the part of each run name that tells it apart", () => {
+    expect(
+      runLabels([
+        "site-review_branch_auth",
+        "site-review_branch_db",
+        "site-review_branch_api",
+      ]),
+    ).toEqual(["auth", "db", "api"]);
+    expect(runLabels(["scan:src/api.ts", "scan:src/db.ts"])).toEqual([
+      "api",
+      "db",
+    ]);
+    expect(runLabels(["select_iter_1", "select_iter_2"])).toEqual(["1", "2"]);
+  });
+
+  it("falls back to the whole name when nothing is left", () => {
+    expect(runLabels(["only"])).toEqual(["only"]);
+    expect(runLabels(["a", "a"])).toEqual(["a", "a"]);
   });
 });

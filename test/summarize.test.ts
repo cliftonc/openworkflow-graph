@@ -284,3 +284,37 @@ describe("lean", () => {
     expect(f?.points[0]?.x).toBeCloseTo(start.width - (e?.points[0]?.x ?? 0));
   });
 });
+
+const lanes = (g: Graph) =>
+  g.nodes.filter(
+    (n) => n.type === "step" && n.label === "site-review_branch_*",
+  );
+
+describe("keep", () => {
+  it("never collapses a helper holding a kept step kind, so its agent turns stay drawn", () => {
+    const full = real("pr-review");
+    // without it, the fan-out's helper is folded into a call node
+    expect(lanes(summarize(full, HIDE).graph)).toHaveLength(0);
+
+    const { graph } = summarize(full, { ...HIDE, keep: ["agent"] });
+    expect(lanes(graph)).toHaveLength(1);
+    const agents = full.nodes.filter(
+      (n) => n.type === "step" && n.kind === "agent",
+    );
+    const shownAgents = graph.nodes.filter(
+      (n) => n.type === "step" && n.kind === "agent",
+    );
+    expect(shownAgents.map((n) => n.id).toSorted()).toEqual(
+      agents.map((n) => n.id).toSorted(),
+    );
+  });
+
+  it("still collapses helpers without a kept step", () => {
+    const { graph } = summarize(real("pr-review"), {
+      ...HIDE,
+      keep: ["agent"],
+    });
+    // the pipeline's bookkeeping helpers still fold into call nodes
+    expect(graph.nodes.some((n) => n.type === "call")).toBe(true);
+  });
+});

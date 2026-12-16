@@ -10,7 +10,103 @@ const FILES = [
 const SUITES = (env: string) =>
   ["api", "web", "billing"].map((s) => `smoke:${env}:${s}`);
 
+const SITES = [
+  "auth",
+  "billing",
+  "checkout",
+  "db",
+  "email",
+  "export",
+  "jobs",
+  "search",
+  "sessions",
+  "uploads",
+];
+const lane = (site: string) => `site-review_branch_${site}`;
+
+/** The pipeline up to the fan-out. */
+function prepare(script: Script): Script {
+  return script
+    .step("notify:prepare:start", 0.5)
+    .step("prepare:status", 1)
+    .step("notify:prepare:done", 0.5)
+    .step("units", 2)
+    .step("survey-units", 4)
+    .step("units-ingest", 1)
+    .step("site-plan", 2)
+    .step("site-review:manifest", 1)
+    .step("notify:site-review:start", 0.5);
+}
+
+/** The pipeline after the fan-out. */
+function post(script: Script): Script {
+  return script
+    .step("merge", 2)
+    .step("notify:post:start", 0.5)
+    .step("post:status", 1)
+    .step("notify:post:done", 0.5)
+    .step("post-review:plan", 1)
+    .step("post-review:publish", 2)
+    .step("post-review:ledger", 1);
+}
+
 export const SCENARIOS: Record<string, Scenario[]> = {
+  "agent-site-review": [
+    {
+      id: "lanes",
+      label: "Ten lanes, one retried",
+      blurb:
+        "Ten agent lanes review the PR's sites in parallel. One comes back soft and is retried; two fail their gate and are re-run. Each lane is its own box inside the step: click one to pick that run.",
+      workflow: "pr-site-review",
+      hostKinds: true,
+      events: (() => {
+        const s = prepare(new Script());
+        SITES.forEach((site, i) =>
+          s.start(lane(site), "function", i === 0 ? 1 : 0.3),
+        );
+        for (const site of SITES) {
+          if (site === "search") s.fail(lane(site), "empty reply", 2);
+          else s.done(lane(site), 2);
+        }
+        s.step(`${lane("search")}_retry`, 4);
+        for (const site of SITES) {
+          const check = `${lane(site)}_check`;
+          s.start(check, "function", 0.2);
+          if (site === "db" || site === "uploads")
+            s.fail(check, "gate: 2 findings unproven", 1);
+          else s.done(check, 0.6);
+        }
+        s.start(`${lane("db")}_regate`, "function", 1).start(
+          `${lane("uploads")}_regate`,
+          "function",
+          0.3,
+        );
+        s.done(`${lane("db")}_regate`, 3).done(`${lane("uploads")}_regate`, 1);
+        s.step(`${lane("db")}_recheck`, 1).step(
+          `${lane("uploads")}_recheck`,
+          1,
+        );
+        return post(s).run("completed").events;
+      })(),
+    },
+    {
+      id: "running",
+      label: "Lanes still running",
+      blurb:
+        "Mid fan-out: some lanes have finished, the rest are still running. The boxes show each lane's own status.",
+      workflow: "pr-site-review",
+      hostKinds: true,
+      events: (() => {
+        const s = prepare(new Script());
+        SITES.forEach((site, i) =>
+          s.start(lane(site), "function", i === 0 ? 1 : 0.3),
+        );
+        for (const site of SITES.slice(0, 6)) s.done(lane(site), 2);
+        return s.events;
+      })(),
+    },
+  ],
+
   "fulfil-order": [
     {
       id: "happy",

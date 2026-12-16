@@ -427,20 +427,27 @@ their output is often used to review a change.
 4. While more than `maxNodes` (default 30) remain, the largest innermost helper
    is drawn as one box noting how many steps it holds. Innermost first keeps a
    pipeline's stages visible and boxes the retry and fan-out machinery inside
-   them. The workflow function's own body is never boxed.
+   them. The workflow function's own body is never boxed, and neither is a
+   helper holding a step of a `keep` kind.
 
-| Option           | Default | Description                                                    |
-| ---------------- | ------- | -------------------------------------------------------------- |
-| `hide`           | `[]`    | step kinds to leave out                                        |
-| `maxNodes`       | `30`    | box helpers while more nodes than this remain; `0` never boxes |
-| `foldGuards`     | `true`  | fold early returns into "stops if …" notes                     |
-| `foldConditions` | `true`  | fold optional steps' conditions into "only if …" notes         |
+| Option           | Default | Description                                                     |
+| ---------------- | ------- | --------------------------------------------------------------- |
+| `hide`           | `[]`    | step kinds to leave out                                         |
+| `keep`           | `[]`    | step kinds that stay drawn: a helper holding one is never boxed |
+| `maxNodes`       | `30`    | box helpers while more nodes than this remain; `0` never boxes  |
+| `foldGuards`     | `true`  | fold early returns into "stops if …" notes                      |
+| `foldConditions` | `true`  | fold optional steps' conditions into "only if …" notes          |
 
 `mapping` says which shown node stands for each removed one, and a run overlay
 moves along it: a boxed helper shows the most pressing state of the steps
 inside it. Only the steps inside a box, and a helper's second copy, add to the
 shown node's state (`carried`); a hidden step or a folded branch moves the
 run's path and nothing else.
+
+`keep` is for steps a reader opens. A coding-agent host passes
+`keep: ["agent"]`, since every agent turn has a transcript: a helper that fans
+agents out stays a frame around them instead of becoming one box, and the
+summary may then draw more than `maxNodes`.
 
 ### Browser-Safe Entry Points
 
@@ -555,6 +562,16 @@ interface NodeRunState {
   startedAt?: string; // ISO, the first attempt's start
   finishedAt?: string; // ISO, once every attempt has finished
   childRunIds?: readonly string[]; // of runWorkflow steps
+  instances?: readonly RunInstance[]; // each step name on the node, in order
+}
+
+interface RunInstance {
+  name: string; // the recorded step name
+  status: NodeStatus;
+  attempts: number;
+  detail?: string;
+  startedAt?: string;
+  finishedAt?: string;
 }
 ```
 
@@ -571,8 +588,9 @@ interface NodeRunState {
 When several names land on one node, as with a fan-out's items or a loop's
 iterations, the node takes the most pressing status, in the order `failed`,
 `retrying`, `running`, `waiting`, `sleeping`, `canceled`, `succeeded`
-(`worseStatus(a, b)` is that comparison), and the counts add up. Attempts that
-match no node are left out.
+(`worseStatus(a, b)` is that comparison), and the counts add up. Each name
+keeps its own state in `instances`, so a host can show (and open) every item or
+iteration, not only the node's total. Attempts that match no node are left out.
 
 The rest of the overlay is filled in too. `visited` is the path, as in
 `overlayFromSteps`, and once the run has succeeded it continues from the last
@@ -647,7 +665,9 @@ renders. The component fills its parent, so give the parent a height.
 | `collapse`                                            | `false`   | `true`, or a list of subgraph ids, to draw helpers as single nodes           |
 | `lean`                                                | `"start"` | `"end"` mirrors the layout, so the main path runs down the right             |
 | `selectedId`                                          |           | the rendered id of the node to mark selected                                 |
+| `selectedRun`                                         |           | the step name of the run box to mark selected                                |
 | `onNodeClick`, `onNodeMouseEnter`, `onNodeMouseLeave` |           | called with `(node, id, event)`: the `GraphNode`, its rendered id, the event |
+| `onRunClick`                                          |           | called with `(node, id, run, event)` when a run box is clicked               |
 | `followActive`                                        | `true`    | pan to the running, parked or failed node when it leaves the view            |
 | `minimap`, `controls`                                 | `true`    | show the minimap and the zoom buttons                                        |
 | `onLayoutError`                                       |           | called if the layout fails; without it the error goes to `console.error`     |
@@ -656,8 +676,15 @@ renders. The component fills its parent, so give the parent a height.
 A rendered id is the node's id for a single workflow (`n3`), and prefixed with
 the workflow's position in a document with several (`w1_n3`).
 
-The layout depends on `graph`, `direction`, `summary`, `collapse` and `lean`,
-and nothing else.
+A step that ran under several names (a fan-out's items, a loop's iterations)
+draws a small box per name inside its card, each in its own status colour and
+labelled by the part of the name that differs (`scan:src/api.ts` and
+`scan:src/db.ts` read `api` and `db`). `onRunClick` gets that `RunInstance`,
+so a host can open the one run a reader picked; up to 48 are drawn, then
+"+N".
+
+The layout depends on `graph`, `direction`, `summary`, `collapse`, `lean` and
+how many run boxes each step draws, and nothing else.
 A new `overlay` restyles the nodes whose state changed and leaves the rest
 alone, so it is cheap to pass a fresh one every second. Keep `graph` the same
 object between renders, though: a new object, such as one parsed from JSON on

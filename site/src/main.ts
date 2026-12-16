@@ -37,6 +37,10 @@ const META: Record<string, { title: string; sub: string }> = {
     title: "AI PR-review agent",
     sub: "host steps from JSDoc tags · parallel agents · helper loop",
   },
+  "agent-site-review": {
+    title: "Agent fan-out, one box per run",
+    sub: "summary keeps agent steps · a box per lane · open any one",
+  },
   "deploy-pipeline": {
     title: "Progressive deploy",
     sub: "union-typed names · polling loop · allSettled · rollback",
@@ -62,12 +66,16 @@ const S = {
   dir: "TD" as "TD" | "LR",
   collapse: false,
   summary: true,
+  /** Summary option: never fold a helper holding an agent step. */
+  keepAgents: true,
   tab: "source" as Tab,
   scenario: undefined as Scenario | undefined,
   frames: [] as Frame[],
   frame: 0,
   playing: false,
   selected: undefined as string | undefined,
+  /** The step name of the run box picked inside a step, if any. */
+  selectedRun: undefined as string | undefined,
   text: "",
   overlay: undefined as RunOverlay | undefined,
 };
@@ -129,7 +137,10 @@ function buildIndex(): void {
   const { workflows } = S.ex.document;
   workflows.forEach((workflow, i) => {
     const prefix = workflows.length > 1 ? `w${String(i)}_` : "";
-    const shown = S.summary ? summarize(workflow.graph).graph : workflow.graph;
+    const opt = summaryOption();
+    const shown = opt
+      ? summarize(workflow.graph, opt === true ? {} : opt).graph
+      : workflow.graph;
     const graph = S.collapse ? collapseSubgraphs(shown) : shown;
     for (const node of graph.nodes) {
       nodeIndex.set(prefix + node.id, { node, workflow });
@@ -168,9 +179,11 @@ async function render(refit: boolean): Promise<void> {
       ...(S.overlay ? { overlay: S.overlay } : {}),
       direction: S.dir,
       collapse: S.collapse,
-      summary: S.summary,
+      summary: summaryOption(),
       ...(S.selected ? { selectedId: S.selected } : {}),
+      ...(S.selectedRun ? { selectedRun: S.selectedRun } : {}),
       onClick: (id) => select(id),
+      onRunClick: (id, run) => selectRun(id, run),
       onEnter: (id, x, y) => showTooltip(id, x, y),
       onLeave: () => (tooltip.hidden = true),
     });
@@ -183,7 +196,7 @@ async function render(refit: boolean): Promise<void> {
   const options = {
     direction: S.dir,
     collapse: S.collapse,
-    summary: S.summary,
+    summary: summaryOption(),
     ...(S.overlay ? { overlay: S.overlay } : {}),
   };
   S.text =
@@ -450,7 +463,20 @@ function click(e: PointerEvent): void {
   else if (S.selected) select(S.selected);
 }
 
+/** A run box inside a step: select its step and show that run's attempts. */
+function selectRun(id: string, run: string): void {
+  const same = S.selectedRun === run;
+  S.selectedRun = same ? undefined : run;
+  S.selected = same ? undefined : id;
+  if (S.renderer === "flow") void render(false);
+  if (S.selectedRun) {
+    S.tab = "run";
+    renderPanel();
+  }
+}
+
 function select(id: string): void {
+  S.selectedRun = undefined;
   S.selected = id === S.selected ? undefined : id;
   if (S.renderer === "flow") void render(false);
   for (const el of viewport.querySelectorAll("g.node")) {
@@ -566,7 +592,7 @@ function renderPanel(): void {
           : (S.tab === "dot" ? toDot : toMermaid)(S.ex.document, {
               direction: S.dir,
               collapse: S.collapse,
-              summary: S.summary,
+              summary: summaryOption(),
               ...(S.overlay ? { overlay: S.overlay } : {}),
             });
       body.innerHTML = `<pre class="plain">${esc(text)}</pre>`;
@@ -600,11 +626,13 @@ function runDataHtml(): string {
             : "waiting"
           : a.status;
       const isFresh = fresh && i === frame.attempts.length - 1;
-      return `<tr class="${isFresh ? "fresh" : ""}"><td>${String(a.stepIndex)}</td><td>${esc(a.stepName)}</td><td>${esc(a.kind)}</td><td><span class="pill s-${status}">${esc(a.status)}</span></td></tr>`;
+      const picked = S.selectedRun === a.stepName;
+      return `<tr class="${isFresh ? "fresh" : ""}${picked ? " picked" : ""}"><td>${String(a.stepIndex)}</td><td>${esc(a.stepName)}</td><td>${esc(a.kind)}</td><td><span class="pill s-${status}">${esc(a.status)}</span></td></tr>`;
     })
     .join("");
   return `<div class="rundata">
     <p>The rows <code>backend.listStepAttempts()</code> returns for this run, frame ${String(S.frame)} of ${String(S.frames.length - 1)}. The graph is <code>overlayFromAttempts(graph, attempts, run)</code> over them.</p>
+    ${S.selectedRun ? `<div class="picked-run">Run box <code>${esc(S.selectedRun)}</code> picked: its attempts are highlighted below. A host opens that run's transcript or log here.</div>` : ""}
     ${unmatched.length ? `<div class="unmatched"><b>Unmatched:</b> ${unmatched.map((n) => `<code>${esc(n)}</code>`).join(", ")} — recorded steps with no node to land on.</div>` : ""}
     <h4>step attempts</h4>
     <table class="attempts"><thead><tr><th>#</th><th>stepName</th><th>kind</th><th>status</th></tr></thead><tbody>${rows || `<tr><td colspan="4">— none yet —</td></tr>`}</tbody></table>
@@ -762,6 +790,20 @@ segment("direction", S.dir, (v) => {
 $<HTMLInputElement>("collapse").addEventListener("change", (e) => {
   S.collapse = (e.target as HTMLInputElement).checked;
   S.selected = undefined;
+  buildIndex();
+  void render(true);
+});
+
+/** The summary the site draws: agent steps kept unless the toggle is off. */
+function summaryOption(): boolean | { keep: string[] } {
+  if (!S.summary) return false;
+  return S.keepAgents ? { keep: ["agent"] } : true;
+}
+
+$<HTMLInputElement>("keep-agents").addEventListener("change", (e) => {
+  S.keepAgents = (e.target as HTMLInputElement).checked;
+  S.selected = undefined;
+  S.selectedRun = undefined;
   buildIndex();
   void render(true);
 });

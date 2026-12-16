@@ -9,6 +9,7 @@ import {
   mergeNodeStates,
   type NodeRunState,
   type NodeStatus,
+  type RunInstance,
   type RunOverlay,
 } from "./overlay.js";
 import { pathToEnd, visitedThrough } from "./paths.js";
@@ -183,6 +184,19 @@ function nameState(
   return state;
 }
 
+/** One step name's state as the instance a node shows for it. */
+function instanceOf(name: string, state: NodeRunState): RunInstance {
+  const instance: RunInstance = {
+    name,
+    status: state.status,
+    attempts: state.attempts,
+  };
+  if (state.detail !== undefined) instance.detail = state.detail;
+  if (state.startedAt !== undefined) instance.startedAt = state.startedAt;
+  if (state.finishedAt !== undefined) instance.finishedAt = state.finishedAt;
+  return instance;
+}
+
 /**
  * Build a live overlay from a run's step attempts, as returned by
  * OpenWorkflow's `backend.listStepAttempts({ workflowRunId })`, and,
@@ -229,7 +243,11 @@ export function overlayFromAttempts(
   const { matched } = matchSteps(graph, recorded);
   const states: Record<string, NodeRunState> = {};
   for (const match of matched) {
-    const own = nameState(byName.get(match.stepName) ?? [], run);
+    const base = nameState(byName.get(match.stepName) ?? [], run);
+    const own: NodeRunState = {
+      ...base,
+      instances: [instanceOf(match.stepName, base)],
+    };
     const previous = states[match.node.id];
     states[match.node.id] = previous ? mergeNodeStates(previous, own) : own;
   }
@@ -274,6 +292,7 @@ export { worseStatus } from "./overlay.js";
 export type {
   NodeRunState,
   NodeStatus,
+  RunInstance,
   RunOverlay,
   RunState,
 } from "./overlay.js";

@@ -462,3 +462,29 @@ describe("live rendering", () => {
     expect(mermaid).toMatch(/reviewLoop\(\)[^\n]*↻ retrying/);
   });
 });
+
+describe("run instances", () => {
+  it("lists each step name on its node, in recorded order, with its own status", () => {
+    const overlay = overlayFromAttempts(
+      order(),
+      [
+        ...paidAndReserved().slice(0, 1),
+        attempt("reserve:a", "function", "completed"),
+        attempt("reserve:b", "function", "failed", {
+          error: { message: "no stock" },
+        }),
+        attempt("reserve:b", "function", "completed"),
+        attempt("reserve:c", "function", "running"),
+      ],
+      { status: "running" },
+    );
+    const instances = overlay.states?.["n6"]?.instances;
+    expect(instances?.map((i) => [i.name, i.status, i.attempts])).toEqual([
+      ["reserve:a", "succeeded", 1],
+      ["reserve:b", "succeeded", 2],
+      ["reserve:c", "running", 1],
+    ]);
+    // a step run once still has its one instance
+    expect(overlay.states?.["n2"]?.instances).toHaveLength(1);
+  });
+});

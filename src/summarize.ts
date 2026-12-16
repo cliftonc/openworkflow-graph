@@ -17,7 +17,8 @@
  *      is folded into that step as a note ("only if …").
  * 3. While more than `maxNodes` nodes remain, the largest innermost helper
  *    frame is collapsed into one `call` node noting how many steps it holds,
- *    and step 2 runs again. Innermost first keeps the workflow's outline: a
+ *    and step 2 runs again. A frame holding a step of a `keep` kind is never
+ *    collapsed. Innermost first keeps the workflow's outline: a
  *    pipeline's stages stay visible while the retry and fan-out machinery
  *    inside one stage becomes a box. The workflow function's own body is
  *    never collapsed.
@@ -38,6 +39,14 @@ export interface SummaryOptions {
    * `Infinity` turns it off.
    */
   maxNodes?: number;
+  /**
+   * Step kinds that must stay drawn, e.g. `["agent"]`: a helper frame holding
+   * one is never collapsed into a `call` node, so it stays a frame around
+   * them (helpers inside it without one still collapse). For steps a reader
+   * opens, such as an agent turn with a transcript. Default: none. The
+   * summary may then draw more than `maxNodes`.
+   */
+  keep?: readonly string[];
   /** Fold guards into the step before them. Default true. */
   foldGuards?: boolean;
   /** Fold optional steps' conditions into the step. Default true. */
@@ -81,6 +90,7 @@ export function summarize(
   options: SummaryOptions = {},
 ): GraphSummary {
   const hide = new Set(options.hide ?? []);
+  const keep = new Set(options.keep ?? []);
   const maxNodes = options.maxNodes ?? DEFAULT_MAX_NODES;
   const nodes = new Map(graph.nodes.map((n) => [n.id, { ...n }]));
   let edges: GraphEdge[] = graph.edges.map((e) => ({ ...e }));
@@ -216,11 +226,19 @@ export function summarize(
         .map((f) => f.parent)
         .filter(Boolean),
     );
+    // frames holding a step that must stay drawn
+    const kept = new Set<string>();
+    if (keep.size > 0) {
+      for (const node of nodes.values()) {
+        if (node.type !== "step" || !keep.has(node.kind ?? "")) continue;
+        for (const f of frames.values()) if (within(node, f.id)) kept.add(f.id);
+      }
+    }
     let best: string | undefined;
     let size = 1; // a frame of one node gains nothing from collapsing
     for (const [id, n] of sizes) {
       const f = frames.get(id);
-      if (!f?.parent || parents.has(id)) continue;
+      if (!f?.parent || parents.has(id) || kept.has(id)) continue;
       if (n > size) {
         best = id;
         size = n;

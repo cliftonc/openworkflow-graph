@@ -85,6 +85,12 @@ export interface LayoutOptions {
    * right and the exits peel off to the left.
    */
   lean?: "start" | "end";
+  /**
+   * How many runs to draw inside each step, by laid-out node id: a step with
+   * more than one gets a box per run (`NodeRunState.instances`). Only the
+   * count shapes the layout, so a run changing status never moves a node.
+   */
+  runs?: Readonly<Record<string, number>>;
 }
 
 /** Average glyph widths, in px: node text at 12px, edge labels at 10.5px mono. */
@@ -110,14 +116,28 @@ const clamp = (n: number, lo: number, hi: number) =>
 /** Each note a summary folded into a node adds a line this tall. */
 export const NOTE_LINE_HEIGHT = 17;
 
+/** The boxes a step draws for its runs: per row, row height, and the most drawn. */
+export const RUN_TILES_PER_ROW = 3;
+export const RUN_TILE_ROW_HEIGHT = 26;
+export const RUN_TILES_MAX = 48;
+
+/** Height the run boxes add to a step with `runs` runs (none for one or none). */
+export function runTilesHeight(runs: number): number {
+  if (runs <= 1) return 0;
+  // one more slot for the "+N more" box past the cap
+  const shown = Math.min(runs, RUN_TILES_MAX) + (runs > RUN_TILES_MAX ? 1 : 0);
+  return Math.ceil(shown / RUN_TILES_PER_ROW) * RUN_TILE_ROW_HEIGHT + 8;
+}
+
 export function nodeSize(
   node: GraphNode,
   notes: readonly NodeNote[] = [],
+  runs = 0,
 ): { width: number; height: number } {
   const extra = notes.length * NOTE_LINE_HEIGHT;
   switch (node.type) {
     case "step":
-      return { width: 232, height: 64 + extra };
+      return { width: 232, height: 64 + extra + runTilesHeight(runs) };
     case "opaque":
       return { width: 248, height: 64 + extra };
     case "call":
@@ -246,7 +266,7 @@ async function layoutUnit(
           : undefined;
     groupFor(node.subgraph).children?.push({
       id,
-      ...nodeSize(node, unit.notes?.[node.id]),
+      ...nodeSize(node, unit.notes?.[node.id], options.runs?.[id] ?? 0),
       ...(constraint
         ? {
             layoutOptions: {

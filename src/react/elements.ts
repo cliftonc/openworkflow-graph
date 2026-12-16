@@ -3,7 +3,7 @@
  * apart from the component so the part that runs on every overlay change is
  * plain data in, plain data out.
  */
-import type { RunOverlay } from "../overlay.js";
+import type { RunInstance, RunOverlay } from "../overlay.js";
 import {
   badgeLines,
   DEFAULT_MAX_LABEL_LENGTH,
@@ -24,6 +24,10 @@ export interface FlowNodeData extends Record<string, unknown> {
   detail?: string;
   /** On a start node, the run's status. */
   run?: string;
+  /** On a step with several runs, a box per run (`NodeRunState.instances`). */
+  runs?: readonly RunInstance[];
+  /** The step name of the selected run, when it is one of `runs`. */
+  selectedRun?: string;
   direction: "TD" | "LR";
   selected: boolean;
 }
@@ -108,8 +112,22 @@ function sameNodeData(a: FlowNodeData, b: FlowNodeData): boolean {
     a.detail === b.detail &&
     a.run === b.run &&
     a.direction === b.direction &&
-    a.selected === b.selected
+    a.selected === b.selected &&
+    a.selectedRun === b.selectedRun &&
+    runsKey(a.runs) === runsKey(b.runs)
   );
+}
+
+/** What the run boxes draw, as a string: equal keys draw the same boxes. */
+function runsKey(runs: readonly RunInstance[] | undefined): string {
+  return runs
+    ? runs
+        .map(
+          (r) =>
+            `${r.name}\u0000${r.status}\u0000${String(r.attempts)}\u0000${r.detail ?? ""}`,
+        )
+        .join("\u0001")
+    : "";
 }
 
 /**
@@ -126,6 +144,7 @@ export function flowElements(
   overlays: ReadonlyMap<string, RunOverlay | undefined>,
   selectedId: string | undefined,
   previous?: FlowElements,
+  selectedRun?: string,
 ): FlowElements {
   const reuse = previous?.layout === layout ? previous : undefined;
   const groupCount = layout.groups.length;
@@ -147,6 +166,15 @@ export function flowElements(
       selected: laid.id === selectedId,
     };
     if (status) data.status = status;
+    const runs =
+      laid.node.type === "step"
+        ? overlay?.states?.[laid.node.id]?.instances
+        : undefined;
+    if (runs && runs.length > 1) {
+      data.runs = runs;
+      if (selectedRun !== undefined && runs.some((r) => r.name === selectedRun))
+        data.selectedRun = selectedRun;
+    }
     if (laid.node.type === "start") {
       if (overlay?.run) data.run = overlay.run.status;
     } else {
@@ -218,4 +246,33 @@ export function flowElements(
     return reuse;
   }
   return { nodes, edges, activeId, layout };
+}
+
+/**
+ * The part of each run name that tells it apart: the common prefix and
+ * suffix of all of them removed (`site-review_branch_auth` → `auth`).
+ */
+export function runLabels(names: readonly string[]): string[] {
+  if (names.length < 2) return [...names];
+  const first = names[0] as string;
+  let pre = first.length;
+  let suf = first.length;
+  for (const n of names) {
+    let i = 0;
+    while (i < pre && i < n.length && n[i] === first[i]) i++;
+    pre = i;
+    let j = 0;
+    while (
+      j < suf &&
+      j < n.length &&
+      n[n.length - 1 - j] === first[first.length - 1 - j]
+    )
+      j++;
+    suf = j;
+  }
+  return names.map((n) => {
+    const end = Math.max(pre, n.length - suf);
+    const mid = n.slice(pre, end).replace(/^[_:\-.]+|[_:\-.]+$/g, "");
+    return mid || n;
+  });
 }

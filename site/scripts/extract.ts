@@ -12,6 +12,7 @@ const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXAMPLES = [
   "fulfil-order",
   "agent-pr-review",
+  "agent-site-review",
   "deploy-pipeline",
   "nightly-sync",
   "opaque-gaps",

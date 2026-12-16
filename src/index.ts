@@ -31,6 +31,7 @@ export {
 export {
   worseStatus,
   type NodeRunState,
+  type RunInstance,
   type NodeStatus,
   type RunOverlay,
   type RunState,

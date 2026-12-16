@@ -34,6 +34,23 @@ export function worseStatus(a: NodeStatus, b: NodeStatus): NodeStatus {
   return STATUS_RANK[a] <= STATUS_RANK[b] ? a : b;
 }
 
+/**
+ * One step name drawn on a node: a fan-out item, a loop iteration, a retry
+ * named apart. A node with several shows each as its own box, so a host can
+ * open the one it wants (a transcript, a log) by its step name.
+ */
+export interface RunInstance {
+  /** The recorded step name. */
+  name: string;
+  status: NodeStatus;
+  /** Attempts recorded under this name. */
+  attempts: number;
+  /** A short note: the error, what a sleep waits until, which signal. */
+  detail?: string;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
 /** What a run's step attempts say about one node. */
 export interface NodeRunState {
   status: NodeStatus;
@@ -54,6 +71,11 @@ export interface NodeRunState {
   finishedAt?: string;
   /** Child run ids of `runWorkflow` steps. */
   childRunIds?: readonly string[];
+  /**
+   * Each step name matched to the node, in the order they were recorded.
+   * Renderers draw a box per instance when a node has more than one.
+   */
+  instances?: readonly RunInstance[];
 }
 
 /**
@@ -96,6 +118,9 @@ export function mergeNodeStates(
   }
   if (a.childRunIds || b.childRunIds) {
     merged.childRunIds = [...(a.childRunIds ?? []), ...(b.childRunIds ?? [])];
+  }
+  if (a.instances || b.instances) {
+    merged.instances = [...(a.instances ?? []), ...(b.instances ?? [])];
   }
   return merged;
 }

@@ -79,6 +79,42 @@ export const CSS = `
   border-radius: 12px;
   box-shadow: 0 1px 2px #1b12450f, 0 4px 12px -6px #1b124526;
 }
+/* a step with several runs: the header row, then a box per run below */
+.owg-step.owg-has-runs { flex-wrap: wrap; align-content: flex-start; row-gap: 6px; }
+.owg-runs {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 22px;
+  gap: 4px;
+}
+.owg-run {
+  --r: var(--owg-border);
+  --r-bg: var(--owg-card);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 5px;
+  font: 500 10px/1 var(--owg-mono);
+  color: var(--owg-ink-2);
+  background: var(--r-bg);
+  border: 1px solid var(--r);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.owg-run:hover { border-color: var(--owg-select); }
+.owg-run-selected { outline: 2px solid var(--owg-select); outline-offset: 0; }
+.owg-run-icon { flex: none; color: var(--r); font-weight: 700; }
+.owg-run-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owg-run[data-status="succeeded"] { --r: var(--owg-ok); --r-bg: var(--owg-ok-bg); }
+.owg-run[data-status="running"] { --r: var(--owg-run); --r-bg: var(--owg-run-bg); }
+.owg-run[data-status="retrying"] { --r: var(--owg-retry); --r-bg: var(--owg-retry-bg); border-style: dashed; }
+.owg-run[data-status="failed"] { --r: var(--owg-fail); --r-bg: var(--owg-fail-bg); }
+.owg-run[data-status="sleeping"],
+.owg-run[data-status="waiting"] { --r: var(--owg-park); --r-bg: var(--owg-park-bg); }
+.owg-run[data-status="canceled"] { --r: var(--owg-cancel); --r-bg: var(--owg-cancel-bg); }
+.owg-run-more { justify-content: center; cursor: default; color: var(--owg-ink-3); }
 .owg-icon {
   flex: none;
   display: grid;
